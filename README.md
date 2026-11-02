@@ -1,0 +1,140 @@
+<p align="center">
+  <img src="docs/icon.png" width="96" alt="SchemX icon">
+</p>
+
+<h1 align="center">SchemX</h1>
+
+<p align="center">
+  A native macOS editor for drawing publication-quality circuit schematics and block diagrams<br>
+  for journals, conferences and slides — Razavi-style symbols, VS Code look, black-on-white export.
+</p>
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="SchemX editing a differential pair" width="900">
+</p>
+
+## Features
+
+- **Razavi-style symbols** — NMOS/PMOS with the arrow on the source (no bulk), NPN/PNP, resistors, capacitors with a
+  marked bottom plate, varactors, inductors, diodes, voltage/current/AC/dependent sources, switches.
+- **Block diagrams** — resizable blocks, amplifiers, single-ended and fully differential op-amps, summers, mixers, text.
+- **Pins & supplies** — input, output and inout pins, terminals, GND and VDD.
+- **Smart wiring** — horizontal/vertical or diagonal wires; automatic junction dots; hops where wires cross;
+  wires stay attached when you move, rotate or mirror parts; drag any wire segment to reposition it.
+- **Typeset labels** — `V_{DD}` subscripts, `x^2` superscripts, `\phi` / `\omega` / `\Delta` Greek, `\bar{\phi}_1` overlines.
+- **Selectable symbol styles** — MOSFET, resistor, inductor and capacitor variants, switchable per drawing.
+- **Export** — PNG / JPG (up to 8×), SVG (editable text or outlines) and PDF (vector, ideal for LaTeX),
+  always black on white. ⌘C pastes straight into PowerPoint, Keynote or Word as a vector picture.
+- **VS Code Dark Modern theme** (plus Dark+ and Light Modern) for the editor itself.
+
+## Examples
+
+Exported straight from the built-in examples (Examples sidebar → click to open as a new tab).
+
+| Differential pair | LC VCO |
+|:---:|:---:|
+| <img src="docs/example-diffpair.png" width="380"> | <img src="docs/example-lcvco.png" width="230"> |
+| **Switched-capacitor integrator** | **PLL block diagram** |
+| <img src="docs/example-scint.png" width="420"> | <img src="docs/example-pll.png" width="420"> |
+
+The same circuits are in [`examples/`](examples) as `.schemx` files.
+
+## Requirements
+
+- macOS 15 or later (Apple silicon or Intel)
+- Swift 6 toolchain — the Xcode **Command Line Tools** are enough (`xcode-select --install`); Xcode itself is not needed
+
+## Build & install
+
+```bash
+git clone <this repository> SchemX
+cd SchemX
+./build_app.sh            # builds build/SchemX.app
+./build_app.sh --install  # also copies it to ~/Applications
+```
+
+The app is ad-hoc signed. If macOS blocks the first launch, right-click the app → **Open**.
+
+## Usage
+
+Pick a part in the **Components** sidebar (or press its key) and click to place it; **Esc** returns to Select.
+Double-click a part (or use the **Properties** panel on the right) to edit its name, value or text.
+
+| Key | Part | Key | Part |
+|---|---|---|---|
+| N / P | NMOS / PMOS | V / I | voltage / current source |
+| R | resistor | G / H | GND / VDD |
+| C | capacitor | O | terminal |
+| B | capacitor with bottom plate | J | junction dot |
+| L | inductor | S | switch |
+| K | block | A / U | amplifier / op-amp |
+| M | summer | T | text |
+| 1 / 2 / 3 | input / output / inout pin | | |
+
+| Action | How |
+|---|---|
+| Orthogonal wire | **W**, click to add bends; double-click, Esc or clicking a pin finishes; Space flips the bend |
+| Diagonal wire | **D**; Shift snaps to 45° |
+| Move | drag; arrow keys nudge (⇧ ×5, ⌥ half grid); ⌥-drag snaps to half grid |
+| Reposition a wire | drag a segment (attached ends stay put, bends are added); drag the square handles to move corners/ends |
+| Rotate / mirror | Space or ⌘R / X / Y — also while placing |
+| Move a label | drag it; reset it in Properties |
+| Arrows, dashed wires | select a wire → Properties, or right-click |
+| Zoom / pan | pinch or ⌘-scroll / two-finger scroll; F or ⌘0 zooms to fit |
+| Undo / redo | ⌘Z / ⇧⌘Z |
+
+Small red circles on the canvas mark unconnected pins; they never appear in exports.
+
+### Label markup
+
+| Type | Renders as |
+|---|---|
+| `V_{DD}` or `V_DD` | V with subscript DD |
+| `x^2` | x squared |
+| `\phi_1`, `\omega`, `\Delta`, `\mu` … | Greek letters |
+| `\bar{\phi}_1` | φ with an overline, subscript 1 |
+| `\_` | a literal underscore |
+
+### Symbol styles
+
+With nothing selected, **Properties → Symbols** changes the style for the whole drawing; pins never move, so wiring
+is unaffected. **Use these styles for new drawings** makes the current choice the default.
+
+<img src="docs/style-options.png" alt="Available symbol styles" width="760">
+
+Defaults: 2.25 pt lines, Razavi MOSFET, zigzag resistor, coil-loop inductor, standard capacitor with a curved bottom plate.
+
+## Exporting
+
+**⌘E** opens the export dialog with a live preview:
+
+| Format | Notes |
+|---|---|
+| PNG / JPG | 1×–8× (4× ≈ 288 dpi); DPI is stored so the image lands at its natural size in documents |
+| SVG | text kept as text, or converted to outlines for an identical look without the font |
+| PDF | vector, best for LaTeX (`\includegraphics`) |
+
+One drawing unit is 1 pt, so a typical transistor-level circuit fits a single journal column.
+**⌘C** copies the selection as both editable parts and a PDF/PNG picture; **⇧⌘C** copies the whole drawing as a picture.
+
+Drawings are saved as `.schemx` (JSON).
+
+## Project layout
+
+```
+Sources/SchemX/
+  Model/   document format, symbol geometry, wiring operations, text engine, exporter
+  Views/   canvas (AppKit), sidebar, properties panel, export dialog (SwiftUI)
+Scripts/   app icon generator
+examples/  sample drawings
+```
+
+## Development checks
+
+```bash
+swift build --build-system native
+.build/debug/SchemX --selftest                              # ~600 edits must never break a connection
+.build/debug/SchemX --export out.svg --example diffpair     # headless export (png/jpg/svg/pdf)
+.build/debug/SchemX --style-sheet styles.png                # render every symbol style
+.build/debug/SchemX --uitest shot.png                       # scripted mouse/keyboard session + screenshot
+```

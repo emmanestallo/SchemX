@@ -1,0 +1,702 @@
+import CoreGraphics
+import Foundation
+
+/// Drawing primitive. Coordinates are y-down drawing units.
+enum DrawItem {
+    case stroke(CGPath, width: CGFloat, dashed: Bool)
+    case fill(CGPath)
+    /// Filled with the background color (e.g. the inside of an open terminal circle).
+    case fillBG(CGPath)
+    case text(TextItem)
+
+    func applying(_ t: CGAffineTransform) -> DrawItem {
+        var t = t
+        switch self {
+        case .stroke(let p, let w, let d): return .stroke(p.copy(using: &t) ?? p, width: w, dashed: d)
+        case .fill(let p): return .fill(p.copy(using: &t) ?? p)
+        case .fillBG(let p): return .fillBG(p.copy(using: &t) ?? p)
+        case .text(var ti):
+            ti.anchor = ti.anchor.applying(t)
+            return .text(ti)
+        }
+    }
+}
+
+enum Sign { case plus, minus }
+
+extension CGMutablePath {
+    /// Adds a circular arc (angles in degrees, y-down so increasing angle runs clockwise on screen)
+    /// as cubic Béziers, which keeps SVG output compact and exact.
+    func addArcCurve(center c: CGPoint, radius r: CGFloat, from a0: CGFloat, to a1: CGFloat, connect: Bool) {
+        let rad = CGFloat.pi / 180
+        let start = P(c.x + r * cos(a0 * rad), c.y + r * sin(a0 * rad))
+        if connect && !isEmpty { addLine(to: start) } else { move(to: start) }
+        let n = max(1, Int(ceil(abs(a1 - a0) / 90)))
+        let step = (a1 - a0) / CGFloat(n)
+        for i in 0..<n {
+            let t0 = (a0 + step * CGFloat(i)) * rad
+            let t1 = t0 + step * rad
+            let k = 4 / 3 * tan((t1 - t0) / 4)
+            let p0 = P(c.x + r * cos(t0), c.y + r * sin(t0))
+            let p3 = P(c.x + r * cos(t1), c.y + r * sin(t1))
+            let c1 = p0 + P(-sin(t0), cos(t0)) * (k * r)
+            let c2 = p3 - P(-sin(t1), cos(t1)) * (k * r)
+            addCurve(to: p3, control1: c1, control2: c2)
+        }
+    }
+}
+
+/// Collects a symbol's primitives in local coordinates.
+struct SymbolBuilder {
+    var items: [DrawItem] = []
+    var signs: [(Sign, CGPoint, CGFloat)] = []
+    var pins: [CGPoint] = []
+    var label: CGPoint?
+    let lw: CGFloat
+
+    mutating func line(_ pts: CGPoint..., w: CGFloat = 1) { poly(pts, w: w) }
+
+    mutating func poly(_ pts: [CGPoint], closed: Bool = false, w: CGFloat = 1, dashed: Bool = false) {
+        let p = CGMutablePath()
+        p.addLines(between: pts)
+        if closed { p.closeSubpath() }
+        items.append(.stroke(p, width: lw * w, dashed: dashed))
+    }
+
+    mutating func stroke(_ p: CGPath, w: CGFloat = 1) { items.append(.stroke(p, width: lw * w, dashed: false)) }
+
+    mutating func circle(_ c: CGPoint, _ r: CGFloat, fill: Bool = false, bg: Bool = false) {
+        let p = CGPath(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r), transform: nil)
+        if bg { items.append(.fillBG(p)) }
+        items.append(fill ? .fill(p) : .stroke(p, width: lw, dashed: false))
+    }
+
+    /// Arrow sizes are given for the 1.5 line width and grow with heavier lines (unless `scaled` is false).
+    var arrowScale: CGFloat { max(0.7, lw / 1.5) }
+
+    mutating func arrow(tip: CGPoint, dir: CGPoint, len: CGFloat = 6, half: CGFloat = 2.7, scaled: Bool = true) {
+        let k = scaled ? arrowScale : 1
+        let len = len * k, half = half * k
+        let d = dir.normalized
+        let n = P(-d.y, d.x)
+        let base = tip - d * len
+        let p = CGMutablePath()
+        p.addLines(between: [tip, base + n * half, base - n * half])
+        p.closeSubpath()
+        items.append(.fill(p))
+    }
+
+    mutating func text(_ s: String, at p: CGPoint, size: CGFloat) {
+        let lines = s.components(separatedBy: "\n")
+        items.append(.text(TextItem(lines: lines, anchor: p, size: size)))
+    }
+}
+
+struct ElementGeometry {
+    var items: [DrawItem]
+    var pins: [CGPoint]
+    var label: TextItem?
+    /// World-space bounds of the symbol itself (no label).
+    var body: CGRect
+    var labelBounds: CGRect?
+}
+
+// MARK: - Symbol definitions (local coordinates, y down, origin = element position)
+
+func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
+    var b = SymbolBuilder(lw: s.lineWidth)
+    let textSize = e.fontSize > 0 ? e.fontSize : s.fontSize
+
+    switch e.kind {
+    case .nmos, .pmos:
+        // Gate plate, channel, drain/source legs; arrow on the source, no bulk.
+        // Every style keeps the pins at G(-30,0), D/S(10,±30).
+        let isN = e.kind == .nmos
+        let compact = s.mosStyle == .compact
+        let thick = s.mosStyle == .thick
+        let leg: CGFloat = compact ? 10 : 15            // y of the drain/source legs
+        let gateX: CGFloat = compact ? -11 : -12
+        let chX: CGFloat = compact ? -5 : (thick ? -5.5 : -6)
+        let gateH: CGFloat = compact ? 10 : (thick ? 15 : 13)
+        let mw = max(0.5, s.mosWeight)                  // line + arrow weight relative to wires
+        b.line(P(-30, 0), P(gateX, 0), w: mw)
+        b.line(P(gateX, -gateH), P(gateX, gateH), w: mw)
+        b.line(P(chX, -leg), P(chX, leg), w: mw * (thick ? 2.3 : 1))
+        b.line(P(chX, -leg), P(10, -leg), P(10, -30), w: mw)
+        b.line(P(chX, leg), P(10, leg), P(10, 30), w: mw)
+        let len = 6 * mw * b.arrowScale, half = 2.7 * mw * b.arrowScale
+        let mid = (chX + 10) / 2                        // arrow centered on the source leg
+        if s.mosStyle == .leadArrow {
+            // Arrow on the vertical source lead, in the direction of conventional current.
+            b.arrow(tip: isN ? P(10, (leg + 30) / 2 + len / 2) : P(10, -(leg + 30) / 2 + len / 2), dir: P(0, 1), len: len, half: half, scaled: false)
+        } else if isN {
+            b.arrow(tip: P(mid + len / 2, leg), dir: P(1, 0), len: len, half: half, scaled: false)
+        } else {
+            b.arrow(tip: P(mid - len / 2, -leg), dir: P(-1, 0), len: len, half: half, scaled: false)
+        }
+        b.pins = [P(-30, 0), P(10, -30), P(10, 30)]
+        b.label = P(16, 0)
+
+    case .npn, .pnp:
+        b.line(P(-30, 0), P(-10, 0))
+        b.line(P(-10, -14), P(-10, 14))
+        b.line(P(-10, -6), P(10, -18), P(10, -30))
+        b.line(P(-10, 6), P(10, 18), P(10, 30))
+        let d = P(20, 12).normalized
+        if e.kind == .npn {
+            b.arrow(tip: P(-10, 6) + d * 19, dir: d, len: 6.5, half: 3)
+        } else {
+            b.arrow(tip: P(10, -18) + P(-20, 12).normalized * 17, dir: P(-20, 12), len: 6.5, half: 3)
+        }
+        b.pins = [P(-30, 0), P(10, -30), P(10, 30)]
+        b.label = P(16, 0)
+
+    case .resistor:
+        switch s.resistorStyle {
+        case .box:
+            b.line(P(0, -30), P(0, -15))
+            b.poly([P(-5, -15), P(5, -15), P(5, 15), P(-5, 15)], closed: true)
+            b.line(P(0, 15), P(0, 30))
+            b.label = P(11, 0)
+        case .zigzagLong:
+            var pts = [P(0, -30), P(0, -20)]
+            for k in 0..<8 { pts.append(P(k % 2 == 0 ? 5 : -5, -17.5 + 5 * CGFloat(k))) }
+            pts += [P(0, 20), P(0, 30)]
+            b.poly(pts)
+            b.label = P(11, 0)
+        case .zigzag, .slim:
+            let a: CGFloat = s.resistorStyle == .slim ? 4 : 6
+            b.poly([P(0, -30), P(0, -15), P(a, -12.5), P(-a, -7.5), P(a, -2.5), P(-a, 2.5),
+                    P(a, 7.5), P(-a, 12.5), P(0, 15), P(0, 30)])
+            b.label = P(a + 6, 0)
+        }
+        b.pins = [P(0, -30), P(0, 30)]
+
+    case .capacitor, .varactor:
+        let (pw, gap) = s.capStyle.plate
+        b.line(P(0, -20), P(0, -gap))
+        b.line(P(-pw, -gap), P(pw, -gap))
+        switch e.kind == .varactor ? .flat : e.plate {
+        case .flat:
+            b.line(P(-pw, gap), P(pw, gap))
+            b.line(P(0, gap), P(0, 20))
+        case .curved:
+            // Bottom plate: arc through (0, gap) bulging toward the top plate, ends 4 units lower.
+            let r = (pw * pw + 16) / 8
+            let c = P(0, gap + r)
+            let a0 = atan2(4 - r, -pw) * 180 / .pi, a1 = atan2(4 - r, pw) * 180 / .pi
+            let p = CGMutablePath()
+            p.addArcCurve(center: c, radius: r, from: a0, to: a1, connect: false)
+            b.stroke(p)
+            b.line(P(0, gap), P(0, 20))
+        case .thick:
+            let p = CGMutablePath()
+            p.addRect(CGRect(x: -pw, y: gap - 0.8, width: 2 * pw, height: 1.6 * s.lineWidth + 1.2))
+            b.items.append(.fill(p))
+            b.line(P(0, gap + 2), P(0, 20))
+        }
+        if e.kind == .varactor {
+            let k = pw / 10
+            b.line(P(-12 * k, 11), P(9.5 * k, -6.5))
+            b.arrow(tip: P(12 * k, -9), dir: P(21.5 * k, -17.5), len: 5.5, half: 2.6)
+        }
+        b.pins = [P(0, -20), P(0, 20)]
+        b.label = P(pw + (e.kind == .varactor ? 7 : 4), 0)
+
+    case .inductor:
+        let p = CGMutablePath()
+        p.move(to: P(0, -30))
+        p.addLine(to: P(0, -20))
+        switch s.inductorStyle {
+        case .humps4, .humps3:
+            let n = s.inductorStyle == .humps4 ? 4 : 3
+            let r = 20 / CGFloat(n)
+            for i in 0..<n {
+                p.addArcCurve(center: P(0, -20 + r * CGFloat(2 * i + 1)), radius: r, from: -90, to: 90, connect: true)
+            }
+            b.label = P(r + 7, 0)
+        case .loops:
+            // Prolate cycloid: a coil drawn as overlapping loops.
+            let turns: CGFloat = 4, bulge: CGFloat = 5.5
+            let c = 40 / (2 * .pi * turns)
+            let steps = 160
+            for k in 1...steps {
+                let t = 2 * .pi * turns * CGFloat(k) / CGFloat(steps)
+                p.addLine(to: P(bulge * (1 - cos(t)), -20 + c * t - 4.6 * sin(t)))
+            }
+            b.label = P(2 * bulge + 6, 0)
+        }
+        p.addLine(to: P(0, 30))
+        b.stroke(p)
+        b.pins = [P(0, -30), P(0, 30)]
+
+    case .diode:
+        b.line(P(0, -20), P(0, -6))
+        b.poly([P(-8, -6), P(8, -6), P(0, 6)], closed: true)
+        b.line(P(-8, 6), P(8, 6))
+        b.line(P(0, 6), P(0, 20))
+        b.pins = [P(0, -20), P(0, 20)]
+        b.label = P(14, 0)
+
+    case .vsource, .vac, .isource:
+        b.line(P(0, -30), P(0, -12))
+        b.line(P(0, 12), P(0, 30))
+        b.circle(.zero, 12)
+        switch e.kind {
+        case .vsource:
+            b.signs.append((.plus, P(0, -5.5), 6))
+            b.signs.append((.minus, P(0, 6), 6))
+        case .vac:
+            var pts: [CGPoint] = []
+            for i in 0...32 {
+                let x = -7 + 14 * CGFloat(i) / 32
+                pts.append(P(x, -4 * sin(CGFloat.pi * x / 7)))
+            }
+            b.poly(pts)
+        default:
+            b.line(P(0, -7), P(0, 3))
+            b.arrow(tip: P(0, 8), dir: P(0, 1), len: 6, half: 3.2)
+        }
+        b.pins = [P(0, -30), P(0, 30)]
+        b.label = P(17, 0)
+
+    case .battery:
+        b.line(P(0, -20), P(0, -4))
+        b.line(P(-11, -4), P(11, -4))
+        b.line(P(-5.5, 3), P(5.5, 3), w: 2.2)
+        b.line(P(0, 3), P(0, 20))
+        b.pins = [P(0, -20), P(0, 20)]
+        b.label = P(15, 0)
+
+    case .vcvs, .vccs:
+        b.line(P(0, -30), P(0, -14))
+        b.line(P(0, 14), P(0, 30))
+        b.poly([P(0, -14), P(14, 0), P(0, 14), P(-14, 0)], closed: true)
+        if e.kind == .vcvs {
+            b.signs.append((.plus, P(0, -5), 5.5))
+            b.signs.append((.minus, P(0, 5.5), 5.5))
+        } else {
+            b.line(P(0, -7), P(0, 2))
+            b.arrow(tip: P(0, 7.5), dir: P(0, 1), len: 6, half: 3)
+        }
+        b.pins = [P(0, -30), P(0, 30)]
+        b.label = P(18, 0)
+
+    case .ground:
+        b.line(P(0, 0), P(0, 10))
+        b.line(P(-10, 10), P(10, 10))
+        b.line(P(-6, 14), P(6, 14))
+        b.line(P(-2.5, 18), P(2.5, 18))
+        b.pins = [P(0, 0)]
+        b.label = P(14, 12)
+
+    case .vdd:
+        b.line(P(0, 0), P(0, -10))
+        b.line(P(-10, -10), P(10, -10))
+        b.pins = [P(0, 0)]
+        b.label = P(0, -14)
+
+    case .terminal:
+        b.circle(.zero, 2.6, bg: true)
+        b.pins = [P(0, 0)]
+        b.label = P(-6, 0)
+
+    case .pinIn, .pinOut, .pinInOut:
+        // Port shapes; the connection point is at (0,0) and the wire leaves to the right.
+        // Input points into the circuit, output points away from it, inout points both ways.
+        let h: CGFloat = 6, tip: CGFloat = 6, len: CGFloat = 20
+        let pts: [CGPoint]
+        switch e.kind {
+        case .pinIn:
+            pts = [P(-len, -h), P(-tip, -h), P(0, 0), P(-tip, h), P(-len, h)]
+            b.label = P(-len - 4, 0)
+        case .pinOut:
+            pts = [P(0, -h), P(len - tip, -h), P(len, 0), P(len - tip, h), P(0, h)]
+            b.label = P(len + 4, 0)
+        default:
+            pts = [P(0, 0), P(tip, -h), P(len - tip, -h), P(len, 0), P(len - tip, h), P(tip, h)]
+            b.label = P(len + 4, 0)
+        }
+        let path = CGMutablePath()
+        path.addLines(between: pts)
+        path.closeSubpath()
+        b.items.append(.fillBG(path))
+        b.poly(pts, closed: true)
+        b.pins = [P(0, 0)]
+
+    case .dot:
+        b.circle(.zero, s.dotRadius, fill: true)
+        b.pins = [P(0, 0)]
+
+    case .sw:
+        b.line(P(-20, 0), P(-10, 0))
+        b.line(P(10, 0), P(20, 0))
+        b.line(P(-10, 0), P(9, -8))
+        b.pins = [P(-20, 0), P(20, 0)]
+        b.label = P(0, -13)
+
+    case .opamp:
+        b.poly([P(-20, -25), P(-20, 25), P(25, 0)], closed: true)
+        b.line(P(-30, -10), P(-20, -10))
+        b.line(P(-30, 10), P(-20, 10))
+        b.line(P(25, 0), P(30, 0))
+        b.signs.append((e.swapInputs ? .plus : .minus, P(-14, -10), 6))
+        b.signs.append((e.swapInputs ? .minus : .plus, P(-14, 10), 6))
+        b.pins = [P(-30, -10), P(-30, 10), P(30, 0)]
+        b.label = P(0, -28)
+
+    case .opampDiff:
+        b.poly([P(-20, -25), P(-20, 25), P(25, 0)], closed: true)
+        b.line(P(-30, -10), P(-20, -10))
+        b.line(P(-30, 10), P(-20, 10))
+        b.line(P(7, -10), P(30, -10))
+        b.line(P(7, 10), P(30, 10))
+        b.signs.append((e.swapInputs ? .minus : .plus, P(-14, -10), 6))
+        b.signs.append((e.swapInputs ? .plus : .minus, P(-14, 10), 6))
+        b.signs.append((e.swapInputs ? .plus : .minus, P(19, -16), 5))
+        b.signs.append((e.swapInputs ? .minus : .plus, P(19, 16), 5))
+        b.pins = [P(-30, -10), P(-30, 10), P(30, -10), P(30, 10)]
+        b.label = P(0, -28)
+
+    case .amplifier:
+        b.poly([P(-20, -20), P(-20, 20), P(20, 0)], closed: true)
+        b.line(P(-30, 0), P(-20, 0))
+        b.line(P(20, 0), P(30, 0))
+        if !e.text.isEmpty { b.text(e.text, at: P(-6, 0), size: textSize) }
+        b.pins = [P(-30, 0), P(30, 0)]
+        b.label = P(0, -24)
+
+    case .block:
+        let w = max(grid * 2, e.width), h = max(grid * 2, e.height)
+        b.poly([P(-w / 2, -h / 2), P(w / 2, -h / 2), P(w / 2, h / 2), P(-w / 2, h / 2)], closed: true, dashed: e.dashed)
+        if !e.text.isEmpty { b.text(e.text, at: .zero, size: textSize) }
+        b.pins = [P(-w / 2, 0), P(w / 2, 0), P(0, -h / 2), P(0, h / 2)]
+        b.label = P(0, -h / 2 - 5)
+
+    case .summer, .mixer:
+        b.circle(.zero, 10)
+        if e.kind == .mixer {
+            let k: CGFloat = 7.07
+            b.line(P(-k, -k), P(k, k))
+            b.line(P(-k, k), P(k, -k))
+        } else if e.mark == "+" {
+            b.line(P(-6, 0), P(6, 0))
+            b.line(P(0, -6), P(0, 6))
+        } else if !e.mark.isEmpty {
+            b.text(e.mark, at: .zero, size: textSize)
+        }
+        b.pins = [P(-10, 0), P(10, 0), P(0, -10), P(0, 10)]
+        b.label = P(12, -12)
+
+    case .text:
+        b.text(e.text, at: .zero, size: textSize)
+    }
+    return b
+}
+
+// MARK: - World geometry
+
+func elementGeometry(_ e: Element, _ s: DocSettings) -> ElementGeometry {
+    let b = buildSymbol(e, s)
+    let t = e.transform
+    var items = b.items.map { $0.applying(t) }
+    for (sign, c, size) in b.signs {
+        let w = c.applying(t)
+        let p = CGMutablePath()
+        p.move(to: P(w.x - size / 2, w.y))
+        p.addLine(to: P(w.x + size / 2, w.y))
+        if sign == .plus {
+            p.move(to: P(w.x, w.y - size / 2))
+            p.addLine(to: P(w.x, w.y + size / 2))
+        }
+        items.append(.stroke(p, width: s.lineWidth * 0.85, dashed: false))
+    }
+    let pins = b.pins.map { $0.applying(t).cleaned }
+    var body = itemsBounds(items, s)
+    if body.isNull { body = CGRect(x: e.pos.x - 5, y: e.pos.y - 5, width: 10, height: 10) }
+
+    var label: TextItem?
+    var labelBounds: CGRect?
+    if let la = b.label {
+        var lines: [String] = []
+        if e.showName && !e.name.isEmpty { lines.append(e.name) }
+        if e.showValue && !e.value.isEmpty { lines.append(e.value) }
+        if !lines.isEmpty {
+            let anchor = la.applying(t).cleaned + e.labelOffset
+            let rel = anchor - e.pos
+            let h: HAlign = rel.x > 3 ? .left : (rel.x < -3 ? .right : .center)
+            let v: VAlign = rel.y < -3 ? .bottom : (rel.y > 3 ? .top : .middle)
+            let item = TextItem(lines: lines, anchor: anchor, h: h, v: v, size: s.fontSize)
+            label = item
+            labelBounds = TextEngine.layout(item, s).bounds
+        }
+    }
+    return ElementGeometry(items: items, pins: pins, label: label, body: body, labelBounds: labelBounds)
+}
+
+extension ElementGeometry {
+    var allItems: [DrawItem] {
+        if let label { return items + [.text(label)] }
+        return items
+    }
+}
+
+func itemsBounds(_ items: [DrawItem], _ s: DocSettings) -> CGRect {
+    var r = CGRect.null
+    for it in items {
+        switch it {
+        case .stroke(let p, let w, _): r = r.union(p.boundingBoxOfPath.insetBy(dx: -w / 2, dy: -w / 2))
+        case .fill(let p), .fillBG(let p): r = r.union(p.boundingBoxOfPath)
+        case .text(let t): r = r.union(TextEngine.layout(t, s).bounds)
+        }
+    }
+    return r
+}
+
+// MARK: - Wires
+
+func arrowSize(_ s: DocSettings) -> (len: CGFloat, half: CGFloat) {
+    let k = max(0.7, s.lineWidth / 1.5)
+    return (8 * k, 3.2 * k)
+}
+
+/// Radius of the hop drawn where a wire jumps over another.
+func hopRadius(_ s: DocSettings) -> CGFloat { max(3.5, 2 * s.lineWidth) }
+
+/// Where each wire hops over another: wire id → per-segment crossing points.
+/// Solid wires hop over dashed ones, horizontal over vertical/diagonal; otherwise the later wire hops.
+func wireHops(_ wires: [Wire]) -> [UUID: [[CGPoint]]] {
+    struct Seg { let wire: Int; let index: Int; let a: CGPoint; let b: CGPoint }
+    var segs: [Seg] = []
+    for (wi, w) in wires.enumerated() where w.points.count >= 2 {
+        for k in 0..<(w.points.count - 1) where !w.points[k].isClose(w.points[k + 1]) {
+            segs.append(Seg(wire: wi, index: k, a: w.points[k], b: w.points[k + 1]))
+        }
+    }
+    var out: [UUID: [[CGPoint]]] = [:]
+    func add(_ seg: Seg, _ c: CGPoint) {
+        let id = wires[seg.wire].id
+        if out[id] == nil { out[id] = Array(repeating: [], count: wires[seg.wire].points.count - 1) }
+        out[id]![seg.index].append(c)
+    }
+    for i in 0..<segs.count {
+        for j in (i + 1)..<max(i + 1, segs.count) {
+            let p = segs[i], q = segs[j]
+            if p.wire == q.wire && abs(p.index - q.index) <= 1 { continue }
+            guard segmentsIntersect(p.a, p.b, q.a, q.b) else { continue }
+            let r = p.b - p.a, t = q.b - q.a
+            let den = r.x * t.y - r.y * t.x
+            guard abs(den) > 1e-9 else { continue }
+            let u = ((q.a.x - p.a.x) * t.y - (q.a.y - p.a.y) * t.x) / den
+            let c = p.a + r * u
+            let pH = abs(p.a.y - p.b.y) < 0.01, qH = abs(q.a.y - q.b.y) < 0.01
+            let pV = abs(p.a.x - p.b.x) < 0.01, qV = abs(q.a.x - q.b.x) < 0.01
+            let pDash = wires[p.wire].dashed, qDash = wires[q.wire].dashed
+            if pDash != qDash {
+                add(pDash ? q : p, c)           // a hop drawn dashed looks broken; the solid wire hops
+            } else if pH && qV {
+                add(p, c)
+            } else if qH && pV {
+                add(q, c)
+            } else if pH != qH {
+                add(pH ? p : q, c)              // horizontal over diagonal
+            } else {
+                add(q, c)
+            }
+        }
+    }
+    return out
+}
+
+func wireItems(_ w: Wire, _ s: DocSettings, hops: [[CGPoint]]? = nil) -> [DrawItem] {
+    var pts = w.points
+    guard pts.count >= 2 else { return [] }
+    var items: [DrawItem] = []
+    let (len, half) = arrowSize(s)
+
+    func arrowAt(_ tipIndex: Int, _ step: Int) {
+        let tip = pts[tipIndex]
+        var j = tipIndex + step
+        while j >= 0 && j < pts.count && pts[j].isClose(tip) { j += step }
+        guard j >= 0 && j < pts.count else { return }
+        let d = (tip - pts[j]).normalized
+        let n = P(-d.y, d.x)
+        let base = tip - d * len
+        let p = CGMutablePath()
+        p.addLines(between: [tip, base + n * half, base - n * half])
+        p.closeSubpath()
+        items.append(.fill(p))
+        // Pull the line back under the arrowhead so its cap doesn't poke past the tip.
+        pts[tipIndex] = tip - d * (len * 0.6)
+    }
+    if w.arrowEnd { arrowAt(pts.count - 1, -1) }
+    if w.arrowStart { arrowAt(0, 1) }
+
+    let p = CGMutablePath()
+    if let hops, hops.count == pts.count - 1, hops.contains(where: { !$0.isEmpty }) {
+        let r = hopRadius(s)
+        p.move(to: pts[0])
+        for k in 0..<(pts.count - 1) {
+            let a = pts[k], b = pts[k + 1]
+            let d = (b - a).normalized
+            let segLen = (b - a).length
+            var last: CGFloat = -.infinity
+            for c in hops[k].sorted(by: { ($0 - a).length < ($1 - a).length }) {
+                let t = (c - a).length
+                // Skip hops too close to a corner or overlapping the previous hop.
+                guard t - r > 0.5, t + r < segLen - 0.5, t - last > 2 * r + 0.5 else { continue }
+                last = t
+                // Bulge up for horizontal runs, right for vertical ones.
+                var n = P(-d.y, d.x)
+                if n.y > 0.01 || (abs(n.y) <= 0.01 && n.x < 0) { n = n * -1 }
+                let a0 = atan2(-d.y, -d.x) * 180 / .pi
+                var delta = (atan2(n.y, n.x) * 180 / .pi) - a0
+                while delta > 180 { delta -= 360 }
+                while delta < -180 { delta += 360 }
+                p.addArcCurve(center: c, radius: r, from: a0, to: a0 + (delta > 0 ? 180 : -180), connect: true)
+            }
+            p.addLine(to: b)
+        }
+    } else {
+        p.addLines(between: pts)
+    }
+    items.insert(.stroke(p, width: s.lineWidth, dashed: w.dashed), at: 0)
+    return items
+}
+
+// MARK: - Connectivity
+
+struct Connectivity {
+    var junctions: [CGPoint] = []
+    var openPins: [CGPoint] = []
+    var degree: [PointKey: Int] = [:]
+
+    func isConnected(_ p: CGPoint) -> Bool { (degree[p.key] ?? 0) >= 2 }
+}
+
+/// Junction dots go where three or more wire branches / pins meet.
+func analyzeConnectivity(_ doc: Schematic, _ geos: [UUID: ElementGeometry]) -> Connectivity {
+    var degree: [PointKey: Int] = [:]
+    var wireTouch = Set<PointKey>()
+    var where_: [PointKey: CGPoint] = [:]
+    var pinKeys: [PointKey: CGPoint] = [:]
+
+    func add(_ p: CGPoint, _ n: Int) {
+        degree[p.key, default: 0] += n
+        where_[p.key] = p
+    }
+    for e in doc.elements where e.kind != .text {
+        guard let g = geos[e.id] else { continue }
+        for pin in g.pins {
+            add(pin, 1)
+            pinKeys[pin.key] = pin
+        }
+    }
+    var candidates: [CGPoint] = Array(pinKeys.values)
+    for w in doc.wires where w.points.count >= 2 {
+        add(w.points.first!, 1)
+        add(w.points.last!, 1)
+        wireTouch.insert(w.points.first!.key)
+        wireTouch.insert(w.points.last!.key)
+        candidates.append(w.points.first!)
+        candidates.append(w.points.last!)
+        if w.points.count > 2 {
+            for p in w.points[1..<(w.points.count - 1)] {
+                add(p, 2)
+                wireTouch.insert(p.key)
+            }
+        }
+    }
+    // T-junctions: endpoints or pins lying in the middle of another wire's segment.
+    var seen = Set<PointKey>()
+    for c in candidates where !seen.contains(c.key) {
+        seen.insert(c.key)
+        for w in doc.wires where w.points.count >= 2 {
+            for i in 0..<(w.points.count - 1) where isInterior(c, w.points[i], w.points[i + 1]) {
+                add(c, 2)
+                wireTouch.insert(c.key)
+            }
+        }
+    }
+    var conn = Connectivity()
+    conn.degree = degree
+    for (k, n) in degree where n >= 3 && wireTouch.contains(k) {
+        if let p = where_[k] { conn.junctions.append(p) }
+    }
+    for (k, p) in pinKeys where (degree[k] ?? 0) <= 1 {
+        conn.openPins.append(p)
+    }
+    return conn
+}
+
+func junctionItems(_ conn: Connectivity, _ s: DocSettings) -> [DrawItem] {
+    conn.junctions.map { p in
+        let r = s.dotRadius
+        return .fill(CGPath(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r), transform: nil))
+    }
+}
+
+// MARK: - Whole-scene drawing list
+
+struct SceneItem {
+    var id: UUID
+    var items: [DrawItem]
+}
+
+/// Builds every primitive of `doc` (optionally only the given ids), including junction dots.
+func sceneItems(_ doc: Schematic, only ids: Set<UUID>? = nil) -> [DrawItem] {
+    var sub = doc
+    if let ids {
+        sub.elements = doc.elements.filter { ids.contains($0.id) }
+        sub.wires = doc.wires.filter { ids.contains($0.id) }
+    }
+    var geos: [UUID: ElementGeometry] = [:]
+    for e in sub.elements { geos[e.id] = elementGeometry(e, sub.settings) }
+    var items: [DrawItem] = []
+    let hops = sub.settings.wireJumps ? wireHops(sub.wires) : [:]
+    for w in sub.wires { items += wireItems(w, sub.settings, hops: hops[w.id]) }
+    for e in sub.elements { items += geos[e.id]!.allItems }
+    items += junctionItems(analyzeConnectivity(sub, geos), sub.settings)
+    return items
+}
+
+// MARK: - Core Graphics rendering
+
+enum Render {
+    static func dashPattern(_ w: CGFloat) -> [CGFloat] {
+        let k = max(1, w / 1.5)
+        return [6 * k, 4 * k]
+    }
+
+    /// Draws into a context whose user space is y-down drawing units.
+    static func draw(_ items: [DrawItem], in ctx: CGContext, settings s: DocSettings, fg: CGColor, bg: CGColor) {
+        for it in items {
+            switch it {
+            case .stroke(let p, let w, let dashed):
+                ctx.addPath(p)
+                ctx.setLineWidth(w)
+                ctx.setStrokeColor(fg)
+                ctx.setLineJoin(.miter)
+                ctx.setMiterLimit(4)
+                if dashed {
+                    ctx.setLineCap(.butt)
+                    ctx.setLineDash(phase: 0, lengths: dashPattern(w))
+                } else {
+                    ctx.setLineCap(.round)
+                    ctx.setLineDash(phase: 0, lengths: [])
+                }
+                ctx.strokePath()
+            case .fill(let p):
+                ctx.addPath(p)
+                ctx.setFillColor(fg)
+                ctx.fillPath()
+            case .fillBG(let p):
+                ctx.addPath(p)
+                ctx.setFillColor(bg)
+                ctx.fillPath()
+            case .text(let t):
+                TextEngine.draw(TextEngine.layout(t, s), in: ctx, color: fg)
+            }
+        }
+    }
+}

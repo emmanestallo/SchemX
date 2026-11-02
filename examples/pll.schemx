@@ -1,0 +1,349 @@
+{
+  "elements" : [
+    {
+      "dashed" : false,
+      "flip" : false,
+      "fontSize" : 0,
+      "height" : 40,
+      "id" : "A2856501-6680-4E67-9640-8A6922A26DE1",
+      "kind" : "block",
+      "labelOffset" : [
+        0,
+        0
+      ],
+      "mark" : "+",
+      "name" : "",
+      "plate" : "flat",
+      "pos" : [
+        100,
+        100
+      ],
+      "rot" : 0,
+      "showName" : false,
+      "showValue" : false,
+      "swapInputs" : false,
+      "text" : "PFD",
+      "value" : "",
+      "width" : 60
+    },
+    {
+      "dashed" : false,
+      "flip" : false,
+      "fontSize" : 0,
+      "height" : 40,
+      "id" : "033C9A78-7415-4FE2-AC50-87D67B2B6680",
+      "kind" : "block",
+      "labelOffset" : [
+        0,
+        0
+      ],
+      "mark" : "+",
+      "name" : "",
+      "plate" : "flat",
+      "pos" : [
+        200,
+        100
+      ],
+      "rot" : 0,
+      "showName" : false,
+      "showValue" : false,
+      "swapInputs" : false,
+      "text" : "CP",
+      "value" : "",
+      "width" : 60
+    },
+    {
+      "dashed" : false,
+      "flip" : false,
+      "fontSize" : 0,
+      "height" : 40,
+      "id" : "A1624C84-9916-4E89-B7DA-1667C22930B9",
+      "kind" : "block",
+      "labelOffset" : [
+        0,
+        0
+      ],
+      "mark" : "+",
+      "name" : "",
+      "plate" : "flat",
+      "pos" : [
+        300,
+        100
+      ],
+      "rot" : 0,
+      "showName" : false,
+      "showValue" : false,
+      "swapInputs" : false,
+      "text" : "LPF",
+      "value" : "",
+      "width" : 60
+    },
+    {
+      "dashed" : false,
+      "flip" : false,
+      "fontSize" : 0,
+      "height" : 40,
+      "id" : "3322CF3B-EC2F-4F9D-A849-75A2036FA5E2",
+      "kind" : "block",
+      "labelOffset" : [
+        0,
+        0
+      ],
+      "mark" : "+",
+      "name" : "",
+      "plate" : "flat",
+      "pos" : [
+        400,
+        100
+      ],
+      "rot" : 0,
+      "showName" : false,
+      "showValue" : false,
+      "swapInputs" : false,
+      "text" : "VCO",
+      "value" : "",
+      "width" : 60
+    },
+    {
+      "dashed" : false,
+      "flip" : false,
+      "fontSize" : 0,
+      "height" : 40,
+      "id" : "09500DAA-5387-4610-AF7B-41E9BA5CCAF0",
+      "kind" : "block",
+      "labelOffset" : [
+        0,
+        0
+      ],
+      "mark" : "+",
+      "name" : "",
+      "plate" : "flat",
+      "pos" : [
+        250,
+        180
+      ],
+      "rot" : 0,
+      "showName" : false,
+      "showValue" : false,
+      "swapInputs" : false,
+      "text" : "\\div N",
+      "value" : "",
+      "width" : 60
+    },
+    {
+      "dashed" : false,
+      "flip" : false,
+      "fontSize" : 0,
+      "height" : 40,
+      "id" : "D8C2BE95-8637-4ADF-BB82-96054E779B3B",
+      "kind" : "text",
+      "labelOffset" : [
+        0,
+        0
+      ],
+      "mark" : "+",
+      "name" : "",
+      "plate" : "flat",
+      "pos" : [
+        40,
+        88
+      ],
+      "rot" : 0,
+      "showName" : false,
+      "showValue" : false,
+      "swapInputs" : false,
+      "text" : "f_{ref}",
+      "value" : "",
+      "width" : 60
+    },
+    {
+      "dashed" : false,
+      "flip" : false,
+      "fontSize" : 0,
+      "height" : 40,
+      "id" : "551647C6-537E-471E-86FA-61FF60FB7FD8",
+      "kind" : "text",
+      "labelOffset" : [
+        0,
+        0
+      ],
+      "mark" : "+",
+      "name" : "",
+      "plate" : "flat",
+      "pos" : [
+        485,
+        88
+      ],
+      "rot" : 0,
+      "showName" : false,
+      "showValue" : false,
+      "swapInputs" : false,
+      "text" : "f_{out}",
+      "value" : "",
+      "width" : 60
+    },
+    {
+      "dashed" : false,
+      "flip" : false,
+      "fontSize" : 0,
+      "height" : 40,
+      "id" : "1DE79B5D-9A8C-44CC-870B-EEC70FA72A00",
+      "kind" : "text",
+      "labelOffset" : [
+        0,
+        0
+      ],
+      "mark" : "+",
+      "name" : "",
+      "plate" : "flat",
+      "pos" : [
+        350,
+        88
+      ],
+      "rot" : 0,
+      "showName" : false,
+      "showValue" : false,
+      "swapInputs" : false,
+      "text" : "V_{ctrl}",
+      "value" : "",
+      "width" : 60
+    }
+  ],
+  "settings" : {
+    "bottomPlate" : "curved",
+    "capStyle" : "standard",
+    "dotRadius" : 3,
+    "fontFamily" : "Helvetica",
+    "fontSize" : 12,
+    "inductorStyle" : "loops",
+    "italic" : false,
+    "lineWidth" : 2.25,
+    "mosStyle" : "razavi",
+    "mosWeight" : 1,
+    "resistorStyle" : "zigzag",
+    "wireJumps" : true
+  },
+  "version" : 1,
+  "wires" : [
+    {
+      "arrowEnd" : true,
+      "arrowStart" : false,
+      "dashed" : false,
+      "id" : "0F2052C0-9056-4E77-9588-4ABED6F5998B",
+      "points" : [
+        [
+          20,
+          100
+        ],
+        [
+          70,
+          100
+        ]
+      ]
+    },
+    {
+      "arrowEnd" : true,
+      "arrowStart" : false,
+      "dashed" : false,
+      "id" : "4791E1CA-F63D-4952-A9DA-57A1E9B95477",
+      "points" : [
+        [
+          130,
+          100
+        ],
+        [
+          170,
+          100
+        ]
+      ]
+    },
+    {
+      "arrowEnd" : true,
+      "arrowStart" : false,
+      "dashed" : false,
+      "id" : "281C16E7-E256-47C8-AAE2-F7FD2E1F237F",
+      "points" : [
+        [
+          230,
+          100
+        ],
+        [
+          270,
+          100
+        ]
+      ]
+    },
+    {
+      "arrowEnd" : true,
+      "arrowStart" : false,
+      "dashed" : false,
+      "id" : "F4E28F61-51A3-4EDF-AE24-B00C3D96C9FA",
+      "points" : [
+        [
+          330,
+          100
+        ],
+        [
+          370,
+          100
+        ]
+      ]
+    },
+    {
+      "arrowEnd" : true,
+      "arrowStart" : false,
+      "dashed" : false,
+      "id" : "946964D9-C658-4C82-BDDA-603C4F4112C7",
+      "points" : [
+        [
+          430,
+          100
+        ],
+        [
+          510,
+          100
+        ]
+      ]
+    },
+    {
+      "arrowEnd" : true,
+      "arrowStart" : false,
+      "dashed" : false,
+      "id" : "870DC328-CBEB-44D3-AA40-D1BD094E3883",
+      "points" : [
+        [
+          460,
+          100
+        ],
+        [
+          460,
+          180
+        ],
+        [
+          280,
+          180
+        ]
+      ]
+    },
+    {
+      "arrowEnd" : true,
+      "arrowStart" : false,
+      "dashed" : false,
+      "id" : "D8E96A13-BA86-40E9-8D92-442CF65AB005",
+      "points" : [
+        [
+          220,
+          180
+        ],
+        [
+          100,
+          180
+        ],
+        [
+          100,
+          120
+        ]
+      ]
+    }
+  ]
+}
