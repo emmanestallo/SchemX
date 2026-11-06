@@ -6,12 +6,12 @@ let grid: CGFloat = 10
 
 enum Kind: String, Codable, CaseIterable {
     case nmos, pmos, npn, pnp
-    case resistor, capacitor, varactor, inductor, diode
+    case resistor, capacitor, varactor, inductor, inductorCT, diode
     case vsource, isource, vac, battery, vcvs, vccs
     case ground, vdd, terminal, dot, sw
     case pinIn, pinOut, pinInOut
     case opamp, opampDiff, amplifier, block, summer, mixer
-    case text
+    case text, frame
 
     var displayName: String {
         switch self {
@@ -23,6 +23,7 @@ enum Kind: String, Codable, CaseIterable {
         case .capacitor: return "Capacitor"
         case .varactor: return "Varactor"
         case .inductor: return "Inductor"
+        case .inductorCT: return "Center-Tapped Inductor"
         case .diode: return "Diode"
         case .vsource: return "Voltage Source"
         case .isource: return "Current Source"
@@ -45,6 +46,7 @@ enum Kind: String, Codable, CaseIterable {
         case .summer: return "Summer"
         case .mixer: return "Mixer / Multiplier"
         case .text: return "Text"
+        case .frame: return "Dashed Box"
         }
     }
 
@@ -55,7 +57,7 @@ enum Kind: String, Codable, CaseIterable {
         case .npn, .pnp: return "Q"
         case .resistor: return "R"
         case .capacitor, .varactor: return "C"
-        case .inductor: return "L"
+        case .inductor, .inductorCT: return "L"
         case .diode: return "D"
         case .vsource, .vac, .battery: return "V"
         case .isource: return "I"
@@ -67,7 +69,9 @@ enum Kind: String, Codable, CaseIterable {
     }
 
     var hasText: Bool { self == .block || self == .amplifier || self == .text }
-    var isResizable: Bool { self == .block }
+    var isResizable: Bool { self == .block || self == .frame }
+    /// Parts with no pins that never take part in wiring.
+    var isAnnotation: Bool { self == .text || self == .frame }
 }
 
 enum PlateStyle: String, Codable, CaseIterable, Identifiable {
@@ -111,6 +115,10 @@ struct Element: Codable, Identifiable, Equatable {
     var fontSize: CGFloat = 0
     /// Summer symbol: "+", "Σ" or "".
     var mark = "+"
+    /// Dashed box: rounded corners.
+    var rounded = false
+    /// Dashed box: title above the top-left corner instead of inside it.
+    var labelAbove = false
 
     init(kind: Kind, pos: CGPoint = .zero) {
         self.kind = kind
@@ -119,7 +127,7 @@ struct Element: Codable, Identifiable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, kind, pos, rot, flip, name, value, showName, showValue, labelOffset
-        case text, width, height, plate, dashed, swapInputs, fontSize, mark
+        case text, width, height, plate, dashed, swapInputs, fontSize, mark, rounded, labelAbove
     }
 
     init(from decoder: Decoder) throws {
@@ -142,6 +150,8 @@ struct Element: Codable, Identifiable, Equatable {
         swapInputs = c.value(.swapInputs, false)
         fontSize = c.value(.fontSize, 0)
         mark = c.value(.mark, "+")
+        rounded = c.value(.rounded, false)
+        labelAbove = c.value(.labelAbove, false)
     }
 
     /// An element of `kind` with sensible defaults.
@@ -168,6 +178,10 @@ struct Element: Codable, Identifiable, Equatable {
         case .block: e.text = "H(s)"
         case .amplifier: e.text = "A"
         case .text: e.text = "Text"
+        case .frame:
+            e.width = 120
+            e.height = 80
+            e.dashed = true
         default: break
         }
         return e
@@ -187,10 +201,15 @@ struct Element: Codable, Identifiable, Equatable {
     }
 
     /// Orientation change for a quarter turn clockwise about the element's own origin.
-    mutating func rotateOrientation() { rot = (rot + 1) % 4 }
+    mutating func rotateOrientation() {
+        // A box is symmetric: a quarter turn just swaps its sides.
+        if kind == .frame { swap(&width, &height); return }
+        rot = (rot + 1) % 4
+    }
 
     /// Orientation change for a mirror about a vertical (horizontal = true) or horizontal axis.
     mutating func mirrorOrientation(horizontal: Bool) {
+        if kind == .frame { return }
         let r = ((rot % 4) + 4) % 4
         rot = horizontal ? (4 - r) % 4 : (6 - r) % 4
         flip.toggle()
@@ -352,14 +371,28 @@ struct DocSettings: Codable, Equatable {
 }
 
 struct Schematic: Codable, Equatable {
-    var version = 1
+    static let currentVersion = 2
+    var version = Schematic.currentVersion
     var elements: [Element] = []
     var wires: [Wire] = []
     var settings = DocSettings()
+    /// Set for a waveform (timing diagram) document instead of a schematic.
+    var wave: WaveDiagram?
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case version, elements, wires, settings }
+    /// A new waveform document with thinner lines that suit timing diagrams.
+    static func waveform(_ d: WaveDiagram = .starter()) -> Schematic {
+        var s = Schematic()
+        s.wave = d
+        s.settings.lineWidth = 1.5
+        s.settings.fontSize = 11
+        return s
+    }
+
+    var isWave: Bool { wave != nil }
+
+    enum CodingKeys: String, CodingKey { case version, elements, wires, settings, wave }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -367,9 +400,46 @@ struct Schematic: Codable, Equatable {
         elements = c.value(.elements, [])
         wires = c.value(.wires, [])
         settings = c.value(.settings, DocSettings())
+        wave = (try? c.decodeIfPresent(WaveDiagram.self, forKey: .wave)) ?? nil
+        if version < 2 { migrateTwoTerminalLength() }
+        version = Schematic.currentVersion
     }
 
-    var isEmpty: Bool { elements.isEmpty && wires.isEmpty }
+    /// Version 1 drew capacitors, varactors, diodes and batteries 40 units long (pins at ±20);
+    /// they are now 60 like resistors and inductors. Re-attach wires to the moved pins.
+    mutating func migrateTwoTerminalLength() {
+        let resized: Set<Kind> = [.capacitor, .varactor, .diode, .battery]
+        var moves: [(old: CGPoint, new: CGPoint)] = []
+        for e in elements where resized.contains(e.kind) {
+            let t = e.transform
+            moves.append((P(0, -20).applying(t).cleaned, P(0, -30).applying(t).cleaned))
+            moves.append((P(0, 20).applying(t).cleaned, P(0, 30).applying(t).cleaned))
+        }
+        guard !moves.isEmpty else { return }
+        // Points shared with another part's pin (or another resized pin) keep their wires; a short
+        // wire bridges the old pin spot to the new one instead.
+        var count: [PointKey: Int] = [:]
+        for m in moves { count[m.old.key, default: 0] += 1 }
+        var fixed = Set<PointKey>()
+        for e in elements where !resized.contains(e.kind) && e.kind != .text {
+            for pin in elementGeometry(e, settings).pins { fixed.insert(pin.key) }
+        }
+        var delta: [PointKey: CGPoint] = [:]
+        var bridges: [Wire] = []
+        for m in moves {
+            if fixed.contains(m.old.key) || count[m.old.key]! > 1 {
+                bridges.append(Wire(points: [m.old, m.new]))
+            } else {
+                delta[m.old.key] = m.new - m.old
+            }
+        }
+        let original = self
+        Ops.rubberBand(&self, original: original, skip: []) { delta[$0.key] }
+        wires += bridges
+        Ops.normalizeWires(&self)
+    }
+
+    var isEmpty: Bool { elements.isEmpty && wires.isEmpty && (wave?.isEmpty ?? true) }
 
     func elementIndex(_ id: UUID) -> Int? { elements.firstIndex { $0.id == id } }
     func wireIndex(_ id: UUID) -> Int? { wires.firstIndex { $0.id == id } }

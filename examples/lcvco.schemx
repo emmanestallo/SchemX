@@ -5,7 +5,7 @@
       "flip" : true,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "6783EEE4-84A4-4BFA-85E6-538D0CD2B088",
+      "id" : "A10C1ABC-BA09-444F-B974-551F6772A722",
       "kind" : "nmos",
       "labelOffset" : [
         0,
@@ -31,7 +31,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "E4A278B4-7F20-4D40-B061-F6069371B495",
+      "id" : "650C6835-A558-48F9-8753-1D5EB451BC75",
       "kind" : "nmos",
       "labelOffset" : [
         0,
@@ -41,7 +41,7 @@
       "name" : "M_2",
       "plate" : "flat",
       "pos" : [
-        200,
+        220,
         250
       ],
       "rot" : 0,
@@ -57,7 +57,7 @@
       "flip" : true,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "CA74425A-819E-4BC4-B798-D6DF439869D9",
+      "id" : "9719D9B4-08A1-4947-8201-E19238B6C863",
       "kind" : "inductor",
       "labelOffset" : [
         0,
@@ -83,7 +83,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "7929C079-97DB-4661-9B5C-151B2DDE6CA2",
+      "id" : "21630F20-37BD-4E6D-9921-C80C730699FE",
       "kind" : "inductor",
       "labelOffset" : [
         0,
@@ -93,7 +93,7 @@
       "name" : "L_2",
       "plate" : "flat",
       "pos" : [
-        210,
+        230,
         150
       ],
       "rot" : 0,
@@ -109,7 +109,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "6AF541A1-DAF4-46CE-9C7F-F32665D522D2",
+      "id" : "B791A2CB-955F-4757-9DC1-F498E5BDCFA8",
       "kind" : "varactor",
       "labelOffset" : [
         0,
@@ -119,7 +119,7 @@
       "name" : "C_1",
       "plate" : "flat",
       "pos" : [
-        130,
+        140,
         190
       ],
       "rot" : 1,
@@ -135,7 +135,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "543A735D-12F2-4ED4-9A30-BE3ABEB5D181",
+      "id" : "ECF761B7-723A-4E5A-B0CA-FBC7D71FD450",
       "kind" : "varactor",
       "labelOffset" : [
         0,
@@ -145,7 +145,7 @@
       "name" : "C_2",
       "plate" : "flat",
       "pos" : [
-        190,
+        200,
         190
       ],
       "rot" : 1,
@@ -161,7 +161,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "B0E3CAC4-D650-4AA3-99A5-4544C76F3052",
+      "id" : "14900FC0-A704-45AA-A94E-F836BA8B3A62",
       "kind" : "isource",
       "labelOffset" : [
         0,
@@ -171,7 +171,7 @@
       "name" : "I_{SS}",
       "plate" : "flat",
       "pos" : [
-        160,
+        170,
         330
       ],
       "rot" : 0,
@@ -187,7 +187,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "CE6605D3-1B3F-48A9-915A-8BB5DA4E28B8",
+      "id" : "F91B3BE2-A538-44F6-A220-41E915297B64",
       "kind" : "ground",
       "labelOffset" : [
         0,
@@ -197,7 +197,7 @@
       "name" : "",
       "plate" : "flat",
       "pos" : [
-        160,
+        170,
         360
       ],
       "rot" : 0,
@@ -213,7 +213,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "7B811AC5-1B93-42EA-9AF3-EC1FFF2349CE",
+      "id" : "6C3A9342-AF8E-4807-9CE7-7949DC2743AC",
       "kind" : "vdd",
       "labelOffset" : [
         0,
@@ -223,7 +223,7 @@
       "name" : "V_{DD}",
       "plate" : "flat",
       "pos" : [
-        160,
+        170,
         100
       ],
       "rot" : 0,
@@ -239,7 +239,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "A28092D3-FBA2-4609-BB78-93E8285132C5",
+      "id" : "D73CE7B0-B823-4C92-A9EF-B8BBC8ADC7E8",
       "kind" : "terminal",
       "labelOffset" : [
         6,
@@ -249,7 +249,7 @@
       "name" : "V_{cont}",
       "plate" : "flat",
       "pos" : [
-        160,
+        170,
         170
       ],
       "rot" : 0,
@@ -275,13 +275,13 @@
     "resistorStyle" : "zigzag",
     "wireJumps" : true
   },
-  "version" : 1,
+  "version" : 2,
   "wires" : [
     {
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "DCFEA5DF-EDAA-4630-B238-B7D31C8BF961",
+      "id" : "B377B606-7737-46CA-B10A-31351527E142",
       "points" : [
         [
           110,
@@ -297,14 +297,14 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "9427D169-52AA-4389-97DC-5445F72A16EE",
+      "id" : "90BC8D32-7B61-4CC9-B204-3A9178EF1DDD",
       "points" : [
         [
-          210,
+          230,
           180
         ],
         [
-          210,
+          230,
           220
         ]
       ]
@@ -313,14 +313,14 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "88CD2BEE-7C98-4C5C-9FBB-F214CAA0DDBB",
+      "id" : "07380B06-88C4-4357-9E80-60FE43A087EF",
       "points" : [
         [
           150,
           250
         ],
         [
-          210,
+          230,
           210
         ]
       ]
@@ -329,10 +329,10 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "34801126-ECE6-4D6B-982A-D06F2C3AF9D0",
+      "id" : "7B937338-A698-4816-B0FE-477EE04B5967",
       "points" : [
         [
-          170,
+          190,
           250
         ],
         [
@@ -345,30 +345,14 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "58BAB098-61F7-4121-A3A5-DD0E75BAD2E0",
+      "id" : "7F799BA6-281A-4C58-A61A-6EAC77A4B883",
       "points" : [
         [
-          150,
+          170,
           190
         ],
         [
           170,
-          190
-        ]
-      ]
-    },
-    {
-      "arrowEnd" : false,
-      "arrowStart" : false,
-      "dashed" : false,
-      "id" : "4B8E7EE6-2DCC-49B4-9AC9-94FB1D45942E",
-      "points" : [
-        [
-          160,
-          190
-        ],
-        [
-          160,
           170
         ]
       ]
@@ -377,7 +361,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "4CAE7FCD-8961-4B47-999E-4D3B5332C6A5",
+      "id" : "30A82C5C-958A-4993-8E9A-07046581EF0E",
       "points" : [
         [
           110,
@@ -388,11 +372,11 @@
           300
         ],
         [
-          210,
+          230,
           300
         ],
         [
-          210,
+          230,
           280
         ]
       ]
@@ -401,7 +385,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "6CDE4831-B493-41C5-AFFD-AC779C4941D1",
+      "id" : "94225AF4-F95E-4738-A156-9FFFF0D6E4CE",
       "points" : [
         [
           110,
@@ -412,11 +396,11 @@
           100
         ],
         [
-          210,
+          230,
           100
         ],
         [
-          210,
+          230,
           120
         ]
       ]

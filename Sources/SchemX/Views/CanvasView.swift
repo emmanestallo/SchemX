@@ -15,6 +15,8 @@ struct CanvasRepresentable: NSViewRepresentable {
         return v
     }
 
+    static func dismantleNSView(_ v: CanvasView, coordinator: ()) { v.saveViewState() }
+
     func updateNSView(_ v: CanvasView, context: Context) {
         v.palette = palette
         if v.model !== doc { v.model = doc }
@@ -22,7 +24,7 @@ struct CanvasRepresentable: NSViewRepresentable {
     }
 }
 
-private final class ClosureMenuItem: NSMenuItem {
+final class ClosureMenuItem: NSMenuItem {
     private let handler: () -> Void
     init(_ title: String, key: String = "", state: Bool? = nil, _ handler: @escaping () -> Void) {
         self.handler = handler
@@ -34,7 +36,7 @@ private final class ClosureMenuItem: NSMenuItem {
     @objc private func run() { handler() }
 }
 
-final class CanvasView: NSView {
+final class CanvasView: NSView, ZoomableCanvas {
     enum Drag {
         case none
         case moving(start: CGPoint, original: Schematic, ids: Set<UUID>, last: CGPoint)
@@ -43,6 +45,7 @@ final class CanvasView: NSView {
         case label(start: CGPoint, original: Schematic, element: UUID, offset: CGPoint)
         case resize(original: Schematic, element: UUID)
         case band(start: CGPoint, current: CGPoint, base: Set<UUID>)
+        case frame(start: CGPoint, current: CGPoint)
         case pan(startView: CGPoint, startOffset: CGPoint)
     }
 
@@ -109,6 +112,11 @@ final class CanvasView: NSView {
         d.snapped(event.modifierFlags.contains(.option) ? grid / 2 : grid)
     }
 
+    func saveViewState() {
+        model?.viewZoom = zoom
+        model?.viewOffset = offset
+    }
+
     private func publishZoom() {
         if app.zoom != zoom { app.zoom = zoom }
     }
@@ -143,6 +151,8 @@ final class CanvasView: NSView {
     func actualSize() {
         zoom(by: 1 / zoom)
     }
+
+    func zoomStep(_ factor: CGFloat) { zoom(by: factor) }
 
     func toolChanged() {
         if !draft.isEmpty && !app.tool.isWire { finishWire() }
@@ -292,6 +302,12 @@ final class CanvasView: NSView {
                 Render.draw([.stroke(p, width: s.lineWidth, dashed: false)], in: ctx, settings: s, fg: palette.ghost, bg: palette.bg)
             }
             drawCrosshair(ctx, c)
+        case .place("frame"):
+            if case .frame(let a, let b) = drag, let e = frameElement(a, b) {
+                Render.draw(elementGeometry(e, s).allItems, in: ctx, settings: s, fg: palette.ghost, bg: palette.bg)
+            } else if let mw = mouseWorld {
+                drawCrosshair(ctx, snap(mw, NSApp.currentEvent))
+            }
         case .place(let id):
             guard let mw = mouseWorld, let item = Palette.item(id) else { return }
             let c = snap(mw, NSApp.currentEvent)
@@ -327,6 +343,12 @@ final class CanvasView: NSView {
             let g = elementGeometry(e, m.doc.settings)
             let r = g.body.insetBy(dx: -tol, dy: -tol)
             guard r.contains(w) else { continue }
+            // A dashed box is grabbed by its outline, so the parts inside stay clickable.
+            if e.kind == .frame {
+                let inner = g.body.insetBy(dx: 2 * tol, dy: 2 * tol)
+                if inner.width > 0, inner.height > 0, inner.contains(w) { continue }
+                return e.id
+            }
             let area = r.width * r.height
             if best == nil || area < best!.1 { best = (e.id, area) }
         }
@@ -407,6 +429,11 @@ final class CanvasView: NSView {
         switch app.tool {
         case .wire, .diagWire:
             wireClick(snap(w, event), event, m)
+            return
+        case .place("frame"):
+            let p = snap(w, event)
+            drag = .frame(start: p, current: p)
+            needsDisplay = true
             return
         case .place(let id):
             guard let item = Palette.item(id) else { return }
@@ -496,6 +523,9 @@ final class CanvasView: NSView {
         switch drag {
         case .none, .pan:
             break
+        case .frame(let start, _):
+            drag = .frame(start: start, current: snap(w, event))
+            needsDisplay = true
         case .moving(let start, let original, let ids, let last):
             let d = snapDelta(w - start, event)
             guard !d.isClose(last) else { return }
@@ -530,6 +560,19 @@ final class CanvasView: NSView {
             guard let i = original.elementIndex(id) else { return }
             var next = original
             let e = original.elements[i]
+            if e.kind == .frame {
+                // Drag the bottom-right corner; the top-left corner stays put.
+                let tl = P(e.pos.x - e.width / 2, e.pos.y - e.height / 2)
+                let c = snap(w, event)
+                let nw = max(2 * grid, c.x - tl.x), nh = max(2 * grid, c.y - tl.y)
+                next.elements[i].width = nw
+                next.elements[i].height = nh
+                next.elements[i].pos = P(tl.x + nw / 2, tl.y + nh / 2)
+                guard next != m.doc else { return }
+                beginChange(original, m)
+                m.setDoc(next)
+                return
+            }
             let local = w.applying(e.transform.inverted())
             next.elements[i].width = max(2 * grid, (abs(local.x) * 2 / (2 * grid)).rounded() * 2 * grid)
             next.elements[i].height = max(2 * grid, (abs(local.y) * 2 / (2 * grid)).rounded() * 2 * grid)
@@ -542,7 +585,8 @@ final class CanvasView: NSView {
             var ids = base
             for e in m.doc.elements {
                 let b = elementGeometry(e, m.doc.settings).body
-                if r.contains(P(b.midX, b.midY)) { ids.insert(e.id) }
+                let inside = e.kind == .frame ? r.contains(b) : r.contains(P(b.midX, b.midY))
+                if inside { ids.insert(e.id) }
             }
             for wire in m.doc.wires where !wire.points.isEmpty && wire.points.allSatisfy({ r.contains($0) }) {
                 ids.insert(wire.id)
@@ -554,6 +598,16 @@ final class CanvasView: NSView {
 
     override func mouseUp(with event: NSEvent) {
         guard let m = model else { return }
+        if case .frame(let a, let b) = drag {
+            drag = .none
+            var e = frameElement(a, b) ?? Element.make(.frame)
+            if frameElement(a, b) == nil { e.pos = a }   // a plain click places a default-size box
+            m.mutate { $0.elements.insert(e, at: 0) }
+            m.select([e.id])
+            app.setTool(.select)
+            needsDisplay = true
+            return
+        }
         if didChange {
             var d = m.doc
             Ops.normalizeWires(&d)
@@ -626,6 +680,8 @@ final class CanvasView: NSView {
             menu.addItem(ClosureMenuItem("Zoom to Fit") { [weak self] in self?.zoomToFit() })
             return menu
         }
+        menu.addItem(ClosureMenuItem("Enclose in Dashed Box      ⌘G") { m.encloseSelection() })
+        menu.addItem(.separator())
         menu.addItem(ClosureMenuItem("Rotate        Space") { m.rotateSelection() })
         menu.addItem(ClosureMenuItem("Mirror Horizontally      X") { m.mirrorSelection(horizontal: true) })
         menu.addItem(ClosureMenuItem("Mirror Vertically          Y") { m.mirrorSelection(horizontal: false) })
@@ -649,6 +705,17 @@ final class CanvasView: NSView {
             self?.app.focusToken += 1
         })
         return menu
+    }
+
+    /// The dashed box spanning two corners, or nil when the drag is too small to mean a box.
+    private func frameElement(_ a: CGPoint, _ b: CGPoint) -> Element? {
+        let w = abs(b.x - a.x), h = abs(b.y - a.y)
+        guard w >= 2 * grid, h >= 2 * grid else { return nil }
+        var e = Element.make(.frame)
+        e.width = w
+        e.height = h
+        e.pos = P((a.x + b.x) / 2, (a.y + b.y) / 2)
+        return e
     }
 
     // MARK: Wires

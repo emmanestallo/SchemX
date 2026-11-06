@@ -1,0 +1,252 @@
+{
+  "elements" : [
+
+  ],
+  "settings" : {
+    "bottomPlate" : "curved",
+    "capStyle" : "standard",
+    "dotRadius" : 3,
+    "fontFamily" : "Helvetica",
+    "fontSize" : 11,
+    "inductorStyle" : "loops",
+    "italic" : false,
+    "lineWidth" : 1.5,
+    "mosStyle" : "razavi",
+    "mosWeight" : 1,
+    "resistorStyle" : "zigzag",
+    "wireJumps" : true
+  },
+  "version" : 2,
+  "wave" : {
+    "axis" : "none",
+    "cursors" : [
+      {
+        "dashed" : true,
+        "id" : "00944B34-A926-48A8-AC46-6C8E0679DB00",
+        "label" : "t_1",
+        "labelBelow" : false,
+        "t" : 4
+      },
+      {
+        "dashed" : true,
+        "id" : "42E495D9-48D2-4909-94DA-3748311C22ED",
+        "label" : "t_2",
+        "labelBelow" : false,
+        "t" : 6
+      }
+    ],
+    "length" : 16,
+    "notes" : [
+      {
+        "a" : [
+          4,
+          63
+        ],
+        "b" : [
+          6,
+          63
+        ],
+        "dashed" : false,
+        "fontSize" : 0,
+        "id" : "348834E7-4A77-4DFC-A8B4-A2D2E78A0C8C",
+        "kind" : "dimension",
+        "text" : "\\Delta\\phi"
+      },
+      {
+        "a" : [
+          10.5,
+          168
+        ],
+        "b" : [
+          8.6,
+          182
+        ],
+        "dashed" : false,
+        "fontSize" : 0,
+        "id" : "7EC959C9-497F-40E3-A667-533E56CD00D1",
+        "kind" : "arrow",
+        "text" : "settling"
+      }
+    ],
+    "rowGap" : 14,
+    "rowHeight" : 20,
+    "showTicks" : true,
+    "signals" : [
+      {
+        "amplitude" : 0.45,
+        "dashed" : false,
+        "duty" : 0.5,
+        "edgeMarks" : "rising",
+        "heightScale" : 1,
+        "id" : "B7356E19-E1CC-4D45-9805-41E500C42616",
+        "inverted" : false,
+        "kind" : "clock",
+        "name" : "CK_{ref}",
+        "offset" : 0.5,
+        "period" : 4,
+        "phase" : 0,
+        "points" : [
+
+        ],
+        "ringing" : true,
+        "shape" : "sine",
+        "smooth" : true,
+        "states" : "",
+        "t0" : 2,
+        "tau" : 1.5,
+        "v0" : 0.15,
+        "v1" : 0.8,
+        "values" : [
+
+        ]
+      },
+      {
+        "amplitude" : 0.45,
+        "dashed" : false,
+        "duty" : 0.5,
+        "edgeMarks" : "rising",
+        "heightScale" : 1,
+        "id" : "8D61EC2E-C041-4FE9-98E4-3638254322EC",
+        "inverted" : false,
+        "kind" : "clock",
+        "name" : "CK_{div}",
+        "offset" : 0.5,
+        "period" : 4,
+        "phase" : 2,
+        "points" : [
+
+        ],
+        "ringing" : true,
+        "shape" : "sine",
+        "smooth" : true,
+        "states" : "",
+        "t0" : 2,
+        "tau" : 1.5,
+        "v0" : 0.15,
+        "v1" : 0.8,
+        "values" : [
+
+        ]
+      },
+      {
+        "amplitude" : 0.45,
+        "dashed" : false,
+        "duty" : 0.5,
+        "edgeMarks" : "none",
+        "heightScale" : 1,
+        "id" : "B10C521C-A575-41E4-B45B-4C15DA289BF9",
+        "inverted" : false,
+        "kind" : "digital",
+        "name" : "UP",
+        "offset" : 0.5,
+        "period" : 2,
+        "phase" : 0,
+        "points" : [
+
+        ],
+        "ringing" : true,
+        "shape" : "sine",
+        "smooth" : true,
+        "states" : "1100110011001100",
+        "t0" : 2,
+        "tau" : 1.5,
+        "v0" : 0.15,
+        "v1" : 0.8,
+        "values" : [
+
+        ]
+      },
+      {
+        "amplitude" : 0.45,
+        "dashed" : false,
+        "duty" : 0.5,
+        "edgeMarks" : "none",
+        "heightScale" : 1,
+        "id" : "FC6981A1-8153-431D-A8F1-ACB4B8B57BDA",
+        "inverted" : false,
+        "kind" : "digital",
+        "name" : "DN",
+        "offset" : 0.5,
+        "period" : 2,
+        "phase" : 0,
+        "points" : [
+
+        ],
+        "ringing" : true,
+        "shape" : "sine",
+        "smooth" : true,
+        "states" : "0000000000000000",
+        "t0" : 2,
+        "tau" : 1.5,
+        "v0" : 0.15,
+        "v1" : 0.8,
+        "values" : [
+
+        ]
+      },
+      {
+        "amplitude" : 0.45,
+        "dashed" : false,
+        "duty" : 0.5,
+        "edgeMarks" : "none",
+        "heightScale" : 1,
+        "id" : "D4151F90-C7FF-4AE4-8057-3D5146D5EFB7",
+        "inverted" : false,
+        "kind" : "bus",
+        "name" : "Code",
+        "offset" : 0.5,
+        "period" : 2,
+        "phase" : 0,
+        "points" : [
+
+        ],
+        "ringing" : true,
+        "shape" : "sine",
+        "smooth" : true,
+        "states" : "x...=...=...=...",
+        "t0" : 2,
+        "tau" : 1.5,
+        "v0" : 0.15,
+        "v1" : 0.8,
+        "values" : [
+          "N",
+          "N+1",
+          "N+2"
+        ]
+      },
+      {
+        "amplitude" : 0.45,
+        "dashed" : false,
+        "duty" : 0.5,
+        "edgeMarks" : "none",
+        "heightScale" : 2,
+        "id" : "A2DBA448-64B0-4434-AFA9-B1AF5EBC8BA8",
+        "inverted" : false,
+        "kind" : "analog",
+        "name" : "V_{ctrl}",
+        "offset" : 0.5,
+        "period" : 5,
+        "phase" : 0,
+        "points" : [
+
+        ],
+        "ringing" : true,
+        "shape" : "settle",
+        "smooth" : true,
+        "states" : "",
+        "t0" : 1,
+        "tau" : 2.5,
+        "v0" : 0.15,
+        "v1" : 0.75,
+        "values" : [
+
+        ]
+      }
+    ],
+    "slew" : 0.08,
+    "tickWidth" : 24
+  },
+  "wires" : [
+
+  ]
+}

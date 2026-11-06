@@ -118,6 +118,31 @@ enum SelfTest {
             checks += 1
             if back != doc { failures += 1; print("  ✗ \(ex.id) JSON round trip") }
         }
+        // Upgrading a version-1 file (40-unit capacitors) keeps every capacitor pin wired.
+        let v1 = """
+        {"version":1,"elements":[
+          {"kind":"capacitor","pos":[300,100],"rot":1},
+          {"kind":"capacitor","pos":[100,100]},
+          {"kind":"diode","pos":[200,100]},
+          {"kind":"resistor","pos":[100,50]},
+          {"kind":"capacitor","pos":[100,140]}],
+         "wires":[{"points":[[260,100],[280,100]]},{"points":[[320,100],[340,100],[340,150]]},
+                  {"points":[[100,120],[150,120],[150,80],[200,80]]},{"points":[[200,120],[200,160]]},
+                  {"points":[[100,20],[100,10]]},{"points":[[100,160],[100,190]]}]}
+        """
+        if let up = try? JSONDecoder().decode(Schematic.self, from: v1.data(using: .utf8)!) {
+            var g: [UUID: ElementGeometry] = [:]
+            for e in up.elements { g[e.id] = elementGeometry(e, up.settings) }
+            let conn = analyzeConnectivity(up, g)
+            checks += 1
+            if !conn.openPins.isEmpty || up.version != Schematic.currentVersion {
+                failures += 1
+                print("  ✗ v1 upgrade left open pins at \(conn.openPins)")
+            }
+        } else {
+            failures += 1
+            print("  ✗ v1 file failed to decode")
+        }
         // Markup parser.
         let cases: [(String, [String])] = [
             ("V_{DD}", ["V", "DD"]), ("M_1", ["M", "1"]), ("\\bar{\\phi}_1", ["φ", "1"]),

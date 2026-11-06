@@ -16,13 +16,18 @@
 ## Features
 
 - **Razavi-style symbols** — NMOS/PMOS with the arrow on the source (no bulk), NPN/PNP, resistors, capacitors with a
-  marked bottom plate, varactors, inductors, diodes, voltage/current/AC/dependent sources, switches.
+  marked bottom plate, varactors, inductors (plain and center-tapped), diodes, voltage/current/AC/dependent sources, switches.
 - **Block diagrams** — resizable blocks, amplifiers, single-ended and fully differential op-amps, summers, mixers, text.
+- **Dashed boxes** — drag a dashed (or solid, optionally rounded) frame around a group of parts, or select them
+  and press **⌘G** to enclose them; the box's name becomes its title.
+- **Waveform tab** — timing diagrams next to your schematics: clocks, digital levels (0/1/X/Z), buses with values,
+  analog sine/triangle/sawtooth/settling or freehand curves, vertical cursors, text, arrows and dimension marks.
 - **Pins & supplies** — input, output and inout pins, terminals, GND and VDD.
 - **Smart wiring** — horizontal/vertical or diagonal wires; automatic junction dots; hops where wires cross;
   wires stay attached when you move, rotate or mirror parts; drag any wire segment to reposition it.
 - **Typeset labels** — `V_{DD}` subscripts, `x^2` superscripts, `\phi` / `\omega` / `\Delta` Greek, `\bar{\phi}_1` overlines.
 - **Selectable symbol styles** — MOSFET, resistor, inductor and capacitor variants, switchable per drawing.
+  All two-terminal parts share the same 60-unit (3-grid) length, so they line up in parallel branches.
 - **Export** — PNG / JPG (up to 8×), SVG (editable text or outlines) and PDF (vector, ideal for LaTeX),
   always black on white. ⌘C pastes straight into PowerPoint, Keynote or Word as a vector picture.
 - **VS Code Dark Modern theme** (plus Dark+ and Light Modern) for the editor itself.
@@ -37,7 +42,10 @@ Exported straight from the built-in examples (Examples sidebar → click to open
 | **Switched-capacitor integrator** | **PLL block diagram** |
 | <img src="docs/example-scint.png" width="420"> | <img src="docs/example-pll.png" width="420"> |
 
-The same circuits are in [`examples/`](examples) as `.schemx` files.
+| **PFD timing diagram (waveform tab)** | |
+| <img src="docs/example-timing.png" width="420"> | |
+
+The same drawings are in [`examples/`](examples) as `.schemx` files.
 
 ## Requirements
 
@@ -69,7 +77,7 @@ Double-click a part (or use the **Properties** panel on the right) to edit its n
 | L | inductor | S | switch |
 | K | block | A / U | amplifier / op-amp |
 | M | summer | T | text |
-| 1 / 2 / 3 | input / output / inout pin | | |
+| 1 / 2 / 3 | input / output / inout pin | E | dashed box |
 
 | Action | How |
 |---|---|
@@ -80,10 +88,28 @@ Double-click a part (or use the **Properties** panel on the right) to edit its n
 | Rotate / mirror | Space or ⌘R / X / Y — also while placing |
 | Move a label | drag it; reset it in Properties |
 | Arrows, dashed wires | select a wire → Properties, or right-click |
+| Dashed box | **E** then drag; or select parts and **⌘G**; drag the corner handle to resize; click the outline to select it |
 | Zoom / pan | pinch or ⌘-scroll / two-finger scroll; F or ⌘0 zooms to fit |
 | Undo / redo | ⌘Z / ⇧⌘Z |
 
 Small red circles on the canvas mark unconnected pins; they never appear in exports.
+
+### Waveforms
+
+**⌥⌘N** (or the waveform button next to **+** in the tab bar) opens a waveform tab. Add rows from the sidebar or with
+**1** clock · **2** digital · **3** bus · **4** analog, then:
+
+| Action | How |
+|---|---|
+| Digital levels | click a cell to toggle 0/1, drag to paint, ⌥-click for X; right-click for Z; or type `0011x.z` in Properties |
+| Bus values | click a cell to start or merge a value, ⌥-click for X; type the labels (comma-separated) in Properties |
+| Clock | period, duty, delay, inverted and edge arrows in Properties |
+| Analog | sine / triangle / sawtooth / settling (with ringing) from parameters, or freehand: click the row to add points, drag them, Delete removes |
+| Vertical cursor | **C** then click; drag it along the time axis (snaps to half ticks, ⌥ free); label above or below |
+| Annotations | **T** text · **A** arrow (drag from label to target) · **D** dimension (drag between two times or levels) |
+| Reorder rows | drag a row's name, or ↑/↓ with the row selected |
+
+Tick lines, tick numbers and the hover highlight are editing aids only; exports and copies are black on white like schematics.
 
 ### Label markup
 
@@ -137,4 +163,5 @@ swift build --build-system native
 .build/debug/SchemX --export out.svg --example diffpair     # headless export (png/jpg/svg/pdf)
 .build/debug/SchemX --style-sheet styles.png                # render every symbol style
 .build/debug/SchemX --uitest shot.png                       # scripted mouse/keyboard session + screenshot
+.build/debug/SchemX --uitest-wave shot.png                  # same for the waveform tab
 ```

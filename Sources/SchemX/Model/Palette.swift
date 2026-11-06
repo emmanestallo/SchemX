@@ -57,6 +57,7 @@ enum Palette {
             PaletteItem(id: "capbottom", title: "Capacitor (bottom plate)", kind: .capacitor, key: "b", plate: .curved),
             PaletteItem(id: "varactor", title: "Varactor", kind: .varactor, key: nil),
             PaletteItem(id: "inductor", title: "Inductor", kind: .inductor, key: "l"),
+            PaletteItem(id: "inductorct", title: "Inductor (center tap)", kind: .inductorCT, key: nil),
             PaletteItem(id: "diode", title: "Diode", kind: .diode, key: nil),
         ]),
         PaletteSection(title: "Sources", items: [
@@ -85,6 +86,7 @@ enum Palette {
             PaletteItem(id: "summer", title: "Summer", kind: .summer, key: "m"),
             PaletteItem(id: "mixer", title: "Mixer", kind: .mixer, key: nil),
             PaletteItem(id: "text", title: "Text", kind: .text, key: "t"),
+            PaletteItem(id: "frame", title: "Dashed Box", kind: .frame, key: "e"),
         ]),
     ]
 

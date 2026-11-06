@@ -5,7 +5,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "43D28853-ADC5-436A-9AAC-6B994E4233F1",
+      "id" : "C62A4D75-36DE-4440-B14A-4570C0785095",
       "kind" : "opamp",
       "labelOffset" : [
         0,
@@ -31,7 +31,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "004CE287-1865-4386-BCEA-394A32303425",
+      "id" : "F2A0BB2A-18C5-42D4-8324-D51E572697D5",
       "kind" : "ground",
       "labelOffset" : [
         0,
@@ -57,7 +57,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "3CEBF16E-C181-4B10-9D6E-A8FA4EA96ED7",
+      "id" : "C4A9B98E-A966-4EAA-B7FB-4266290B0876",
       "kind" : "capacitor",
       "labelOffset" : [
         0,
@@ -83,7 +83,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "7ED2D8CA-6674-4589-AD3D-B9E68739363A",
+      "id" : "02B5030E-E204-455B-A8B5-954FE4176784",
       "kind" : "capacitor",
       "labelOffset" : [
         0,
@@ -109,7 +109,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "A0C54E4F-3C1E-4C8C-9368-A03BA9E88197",
+      "id" : "F0BCACAC-11DF-45AC-AD06-84020D46051A",
       "kind" : "terminal",
       "labelOffset" : [
         0,
@@ -135,7 +135,7 @@
       "flip" : true,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "4D22FD33-5E49-4E13-8D4F-6ECD2FC425B5",
+      "id" : "6AD0BE48-9090-42D1-8797-74608F3EDAC4",
       "kind" : "terminal",
       "labelOffset" : [
         0,
@@ -161,7 +161,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "9698DB30-7DA0-48AE-95EA-FE0965DFDF03",
+      "id" : "9BFF8CEC-193F-47ED-BA64-E60B8E1EAB0D",
       "kind" : "sw",
       "labelOffset" : [
         0,
@@ -187,7 +187,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "C77E9DD7-C677-43B8-A5F0-D234BC6BE868",
+      "id" : "4B11F3CE-AE12-46E5-B178-E0E955F55751",
       "kind" : "sw",
       "labelOffset" : [
         0,
@@ -213,7 +213,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "4C31D89B-648C-4C05-A2FF-183D5AC2754D",
+      "id" : "07F51C2A-5556-4889-A594-BBDBEED24A17",
       "kind" : "sw",
       "labelOffset" : [
         0,
@@ -239,7 +239,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "C6B75779-A133-42C0-8DEA-746175CB4815",
+      "id" : "783A2F3F-87B5-438F-A116-C579C4F47C6F",
       "kind" : "sw",
       "labelOffset" : [
         0,
@@ -265,7 +265,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "D13DED12-9034-406E-807F-D07BF3F81D84",
+      "id" : "C3F21530-8602-407D-A62A-E884565BAED5",
       "kind" : "ground",
       "labelOffset" : [
         0,
@@ -291,7 +291,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "96D40C98-CD77-4FC2-A8E8-2D91E565AFAD",
+      "id" : "FBE67EF8-D06F-417D-9FB4-C31D509C5EF0",
       "kind" : "ground",
       "labelOffset" : [
         0,
@@ -327,13 +327,13 @@
     "resistorStyle" : "zigzag",
     "wireJumps" : true
   },
-  "version" : 1,
+  "version" : 2,
   "wires" : [
     {
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "ADCF64E2-3294-4A69-B9FE-55E3F81577B8",
+      "id" : "EDF9F770-0CA5-4F77-9917-D55F56D2D57B",
       "points" : [
         [
           270,
@@ -353,7 +353,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "C0DF672C-C4C7-46E2-8324-BEB049B56E3E",
+      "id" : "EBF3BB40-A5CA-41A9-9007-617765AD3756",
       "points" : [
         [
           270,
@@ -368,7 +368,7 @@
           100
         ],
         [
-          280,
+          270,
           100
         ]
       ]
@@ -377,10 +377,10 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "CAB086E8-0419-49D3-8936-1D7525388B6B",
+      "id" : "56053A83-5081-4D7D-A8ED-F022C57E6EBE",
       "points" : [
         [
-          320,
+          330,
           100
         ],
         [
@@ -397,7 +397,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "C3BC1FFF-0F73-4259-8F9E-AD4566F3BF06",
+      "id" : "223D73F7-2947-4795-A246-DDB409E1A62A",
       "points" : [
         [
           330,
@@ -413,7 +413,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "0245883B-9DF3-45B1-A6E6-F607BCC2E897",
+      "id" : "EE1D6F90-150F-4D24-9919-6E4EB7B81C67",
       "points" : [
         [
           60,
@@ -429,14 +429,14 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "A1995208-E03E-4A95-8D04-F47F7B50F0FC",
+      "id" : "D9E4C9FD-45ED-4415-88A4-5DE97720073F",
       "points" : [
         [
           120,
           140
         ],
         [
-          140,
+          130,
           140
         ]
       ]
@@ -445,10 +445,10 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "4E7DBAE7-F68E-4D3B-88FD-25E5A417F77E",
+      "id" : "D65098F4-81B5-438D-83BC-E4197D0E7ECA",
       "points" : [
         [
-          180,
+          190,
           140
         ],
         [
@@ -461,7 +461,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "3B142816-EDCB-4E2B-A078-292169EAE335",
+      "id" : "60DE8C26-8929-42AD-AAF4-8E786C79820A",
       "points" : [
         [
           240,
@@ -477,7 +477,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "8BD9CE4E-150A-4A40-A718-C9DC73152EEF",
+      "id" : "47FFBBEB-DBCC-4929-A041-2332906043F9",
       "points" : [
         [
           130,
@@ -493,7 +493,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "515DEDC4-7A8D-434D-B9F5-390F8D7EFF8E",
+      "id" : "5C173EE0-9178-48BB-87C6-ACEACF151903",
       "points" : [
         [
           190,

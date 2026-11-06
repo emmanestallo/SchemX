@@ -35,6 +35,7 @@ enum Examples {
         Example(id: "lcvco", title: "LC VCO", subtitle: "Cross-coupled NMOS with varactors", build: lcVCO),
         Example(id: "scint", title: "SC Integrator", subtitle: "Switches, bottom-plate sampling cap", build: scIntegrator),
         Example(id: "pll", title: "PLL Block Diagram", subtitle: "PFD, CP, LPF, VCO, divider", build: pll),
+        Example(id: "timing", title: "PFD Timing Diagram", subtitle: "Waveforms, cursors, annotations", build: timing),
     ]
 
     static func named(_ id: String) -> Example? { all.first { $0.id == id } }
@@ -64,23 +65,22 @@ enum Examples {
     static func lcVCO() -> Schematic {
         var b = Builder()
         b.add(.nmos, 120, 250, flip: true, name: "M_1")
-        b.add(.nmos, 200, 250, name: "M_2")
+        b.add(.nmos, 220, 250, name: "M_2")
         b.add(.inductor, 110, 150, flip: true, name: "L_1")
-        b.add(.inductor, 210, 150, name: "L_2")
-        b.add(.varactor, 130, 190, rot: 1) { $0.showName = false }
-        b.add(.varactor, 190, 190, rot: 1) { $0.showName = false }
-        b.add(.isource, 160, 330, name: "I_{SS}")
-        b.add(.ground, 160, 360)
-        b.add(.vdd, 160, 100)
-        b.add(.terminal, 160, 170, name: "V_{cont}") { $0.labelOffset = P(6, -10) }
+        b.add(.inductor, 230, 150, name: "L_2")
+        b.add(.varactor, 140, 190, rot: 1) { $0.showName = false }
+        b.add(.varactor, 200, 190, rot: 1) { $0.showName = false }
+        b.add(.isource, 170, 330, name: "I_{SS}")
+        b.add(.ground, 170, 360)
+        b.add(.vdd, 170, 100)
+        b.add(.terminal, 170, 170, name: "V_{cont}") { $0.labelOffset = P(6, -10) }
         b.wire([(110, 180), (110, 220)])
-        b.wire([(210, 180), (210, 220)])
-        b.wire([(150, 250), (210, 210)])
-        b.wire([(170, 250), (110, 210)])
-        b.wire([(150, 190), (170, 190)])
-        b.wire([(160, 190), (160, 170)])
-        b.wire([(110, 280), (110, 300), (210, 300), (210, 280)])
-        b.wire([(110, 120), (110, 100), (210, 100), (210, 120)])
+        b.wire([(230, 180), (230, 220)])
+        b.wire([(150, 250), (230, 210)])
+        b.wire([(190, 250), (110, 210)])
+        b.wire([(170, 190), (170, 170)])
+        b.wire([(110, 280), (110, 300), (230, 300), (230, 280)])
+        b.wire([(110, 120), (110, 100), (230, 100), (230, 120)])
         return b.doc
     }
 
@@ -99,12 +99,12 @@ enum Examples {
         b.add(.ground, 130, 190)
         b.add(.ground, 190, 190)
         b.wire([(270, 160), (260, 160), (260, 180)])
-        b.wire([(270, 140), (260, 140), (260, 100), (280, 100)])
-        b.wire([(320, 100), (340, 100), (340, 150)])
+        b.wire([(270, 140), (260, 140), (260, 100), (270, 100)])
+        b.wire([(330, 100), (340, 100), (340, 150)])
         b.wire([(330, 150), (370, 150)])
         b.wire([(60, 140), (80, 140)])
-        b.wire([(120, 140), (140, 140)])
-        b.wire([(180, 140), (200, 140)])
+        b.wire([(120, 140), (130, 140)])
+        b.wire([(190, 140), (200, 140)])
         b.wire([(240, 140), (260, 140)])
         b.wire([(130, 140), (130, 150)])
         b.wire([(190, 140), (190, 150)])
@@ -129,5 +129,41 @@ enum Examples {
         b.wire([(460, 100), (460, 180), (280, 180)], arrow: true)
         b.wire([(220, 180), (100, 180), (100, 120)], arrow: true)
         return b.doc
+    }
+
+    static func timing() -> Schematic {
+        var d = WaveDiagram()
+        d.length = 16
+        d.slew = 0.08
+        var ref = WaveSignal(kind: .clock, name: "CK_{ref}")
+        ref.period = 4
+        ref.edgeMarks = .rising
+        var div = WaveSignal(kind: .clock, name: "CK_{div}")
+        div.period = 4
+        div.phase = 2
+        div.edgeMarks = .rising
+        var up = WaveSignal(kind: .digital, name: "UP")
+        up.states = "1100110011001100"
+        var dn = WaveSignal(kind: .digital, name: "DN")
+        dn.states = "0000000000000000"
+        var code = WaveSignal(kind: .bus, name: "Code")
+        code.states = "x...=...=...=..."
+        code.values = ["N", "N+1", "N+2"]
+        var vc = WaveSignal(kind: .analog, name: "V_{ctrl}")
+        vc.shape = .settle
+        vc.t0 = 1
+        vc.tau = 2.5
+        vc.period = 5
+        vc.v0 = 0.15
+        vc.v1 = 0.75
+        d.signals = [ref, div, up, dn, code, vc]
+        d.cursors = [WaveCursor(t: 4, label: "t_1"), WaveCursor(t: 6, label: "t_2")]
+        let L = WaveLayout(d, Schematic.waveform(d).settings)
+        let upRow = L.rows[2]
+        d.notes = [
+            WaveNote(kind: .dimension, a: P(4, upRow.top - 5), b: P(6, upRow.top - 5), text: "\\Delta\\phi"),
+            WaveNote(kind: .arrow, a: P(10.5, L.rows[5].top - 2), b: P(8.6, L.rows[5].top + 12), text: "settling"),
+        ]
+        return Schematic.waveform(d)
     }
 }

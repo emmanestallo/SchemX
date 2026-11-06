@@ -174,12 +174,12 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
 
     case .capacitor, .varactor:
         let (pw, gap) = s.capStyle.plate
-        b.line(P(0, -20), P(0, -gap))
+        b.line(P(0, -30), P(0, -gap))
         b.line(P(-pw, -gap), P(pw, -gap))
         switch e.kind == .varactor ? .flat : e.plate {
         case .flat:
             b.line(P(-pw, gap), P(pw, gap))
-            b.line(P(0, gap), P(0, 20))
+            b.line(P(0, gap), P(0, 30))
         case .curved:
             // Bottom plate: arc through (0, gap) bulging toward the top plate, ends 4 units lower.
             let r = (pw * pw + 16) / 8
@@ -188,22 +188,22 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
             let p = CGMutablePath()
             p.addArcCurve(center: c, radius: r, from: a0, to: a1, connect: false)
             b.stroke(p)
-            b.line(P(0, gap), P(0, 20))
+            b.line(P(0, gap), P(0, 30))
         case .thick:
             let p = CGMutablePath()
             p.addRect(CGRect(x: -pw, y: gap - 0.8, width: 2 * pw, height: 1.6 * s.lineWidth + 1.2))
             b.items.append(.fill(p))
-            b.line(P(0, gap + 2), P(0, 20))
+            b.line(P(0, gap + 2), P(0, 30))
         }
         if e.kind == .varactor {
             let k = pw / 10
             b.line(P(-12 * k, 11), P(9.5 * k, -6.5))
             b.arrow(tip: P(12 * k, -9), dir: P(21.5 * k, -17.5), len: 5.5, half: 2.6)
         }
-        b.pins = [P(0, -20), P(0, 20)]
+        b.pins = [P(0, -30), P(0, 30)]
         b.label = P(pw + (e.kind == .varactor ? 7 : 4), 0)
 
-    case .inductor:
+    case .inductor, .inductorCT:
         let p = CGMutablePath()
         p.move(to: P(0, -30))
         p.addLine(to: P(0, -20))
@@ -229,13 +229,20 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
         p.addLine(to: P(0, 30))
         b.stroke(p)
         b.pins = [P(0, -30), P(0, 30)]
+        if e.kind == .inductorCT {
+            // Center tap leaves the middle of the coil on the side opposite the turns.
+            b.line(P(0, 0), P(-20, 0))
+            b.items.append(.fill(CGPath(ellipseIn: CGRect(x: -s.dotRadius * 0.8, y: -s.dotRadius * 0.8,
+                                                           width: s.dotRadius * 1.6, height: s.dotRadius * 1.6), transform: nil)))
+            b.pins.append(P(-20, 0))
+        }
 
     case .diode:
-        b.line(P(0, -20), P(0, -6))
+        b.line(P(0, -30), P(0, -6))
         b.poly([P(-8, -6), P(8, -6), P(0, 6)], closed: true)
         b.line(P(-8, 6), P(8, 6))
-        b.line(P(0, 6), P(0, 20))
-        b.pins = [P(0, -20), P(0, 20)]
+        b.line(P(0, 6), P(0, 30))
+        b.pins = [P(0, -30), P(0, 30)]
         b.label = P(14, 0)
 
     case .vsource, .vac, .isource:
@@ -261,11 +268,11 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
         b.label = P(17, 0)
 
     case .battery:
-        b.line(P(0, -20), P(0, -4))
+        b.line(P(0, -30), P(0, -4))
         b.line(P(-11, -4), P(11, -4))
         b.line(P(-5.5, 3), P(5.5, 3), w: 2.2)
-        b.line(P(0, 3), P(0, 20))
-        b.pins = [P(0, -20), P(0, 20)]
+        b.line(P(0, 3), P(0, 30))
+        b.pins = [P(0, -30), P(0, 30)]
         b.label = P(15, 0)
 
     case .vcvs, .vccs:
@@ -390,6 +397,16 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
 
     case .text:
         b.text(e.text, at: .zero, size: textSize)
+
+    case .frame:
+        // Grouping outline drawn around other parts: no pins, never filled.
+        let w = max(grid * 2, e.width), h = max(grid * 2, e.height)
+        let r = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
+        let p = e.rounded ? CGPath(roundedRect: r, cornerWidth: 8, cornerHeight: 8, transform: nil)
+                          : CGPath(rect: r, transform: nil)
+        // Lighter than wires so the box reads as a grouping, not a connection.
+        b.items.append(.stroke(p, width: b.lw * 0.65, dashed: e.dashed))
+        b.label = P(-w / 2, -h / 2)
     }
     return b
 }
@@ -421,7 +438,14 @@ func elementGeometry(_ e: Element, _ s: DocSettings) -> ElementGeometry {
         var lines: [String] = []
         if e.showName && !e.name.isEmpty { lines.append(e.name) }
         if e.showValue && !e.value.isEmpty { lines.append(e.value) }
-        if !lines.isEmpty {
+        if !lines.isEmpty && e.kind == .frame {
+            // Box title sits just inside the top-left corner.
+            let item = e.labelAbove
+                ? TextItem(lines: lines, anchor: P(body.minX, body.minY - 3) + e.labelOffset, h: .left, v: .bottom, size: s.fontSize)
+                : TextItem(lines: lines, anchor: P(body.minX + 6, body.minY + 5) + e.labelOffset, h: .left, v: .top, size: s.fontSize)
+            label = item
+            labelBounds = TextEngine.layout(item, s).bounds
+        } else if !lines.isEmpty {
             let anchor = la.applying(t).cleaned + e.labelOffset
             let rel = anchor - e.pos
             let h: HAlign = rel.x > 3 ? .left : (rel.x < -3 ? .right : .center)
@@ -645,6 +669,10 @@ struct SceneItem {
 
 /// Builds every primitive of `doc` (optionally only the given ids), including junction dots.
 func sceneItems(_ doc: Schematic, only ids: Set<UUID>? = nil) -> [DrawItem] {
+    if let wave = doc.wave {
+        guard let ids else { return WaveRender.items(wave, doc.settings) }
+        return WaveRender.scene(wave, doc.settings).filter { ids.contains($0.id) }.flatMap(\.items)
+    }
     var sub = doc
     if let ids {
         sub.elements = doc.elements.filter { ids.contains($0.id) }

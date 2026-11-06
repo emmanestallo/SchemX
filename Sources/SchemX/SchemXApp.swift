@@ -59,6 +59,8 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .newItem) {
             Button("New Schematic") { model.newDocument() }
                 .keyboardShortcut("n")
+            Button("New Waveform") { model.newWaveform() }
+                .keyboardShortcut("n", modifiers: [.command, .option])
             Button("Open…") { model.showOpenPanel() }
                 .keyboardShortcut("o")
             Menu("Open Recent") {
@@ -123,23 +125,27 @@ struct AppCommands: Commands {
             .keyboardShortcut("a")
         }
         CommandMenu("Arrange") {
-            Button("Rotate 90°  (Space)") { model.canvas?.rotateAction() }
+            Button("Rotate 90°  (Space)") { if model.active?.doc.isWave != true { model.canvas?.rotateAction() } }
                 .keyboardShortcut("r")
-            Button("Mirror Horizontally  (X)") { model.canvas?.mirrorAction(horizontal: true) }
-            Button("Mirror Vertically  (Y)") { model.canvas?.mirrorAction(horizontal: false) }
+            Button("Mirror Horizontally  (X)") { if model.active?.doc.isWave != true { model.canvas?.mirrorAction(horizontal: true) } }
+            Button("Mirror Vertically  (Y)") { if model.active?.doc.isWave != true { model.canvas?.mirrorAction(horizontal: false) } }
+            Divider()
+            Button("Enclose in Dashed Box") { model.active?.encloseSelection() }
+                .keyboardShortcut("g")
+                .disabled(model.active?.selection.isEmpty ?? true)
             Divider()
             Button("Select Tool  (Esc)") { model.setTool(.select) }
             Button("Wire Tool  (W)") { model.setTool(.wire) }
             Button("Diagonal Wire Tool  (D)") { model.setTool(.diagWire) }
         }
         CommandGroup(after: .toolbar) {
-            Button("Zoom In") { model.canvas?.zoom(by: 1.25) }
+            Button("Zoom In") { model.zoomTarget?.zoomStep(1.25) }
                 .keyboardShortcut("=")
-            Button("Zoom Out") { model.canvas?.zoom(by: 0.8) }
+            Button("Zoom Out") { model.zoomTarget?.zoomStep(0.8) }
                 .keyboardShortcut("-")
-            Button("Zoom to Fit") { model.canvas?.zoomToFit() }
+            Button("Zoom to Fit") { model.zoomTarget?.zoomToFit() }
                 .keyboardShortcut("0")
-            Button("Actual Size") { model.canvas?.actualSize() }
+            Button("Actual Size") { model.zoomTarget?.actualSize() }
                 .keyboardShortcut("1")
             Divider()
             Toggle("Show Grid", isOn: Binding(get: { model.showGrid }, set: { model.showGrid = $0 }))
@@ -174,12 +180,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let a = args.removeFirst()
             if a == "--snapshot", !args.isEmpty { snapshot = args.removeFirst() }
             else if a == "--example", !args.isEmpty { example = args.removeFirst() }
-            else if a == "--uitest", !args.isEmpty { _ = args.removeFirst() }
+            else if a == "--uitest" || a == "--uitest-wave", !args.isEmpty { _ = args.removeFirst() }
             else if !a.hasPrefix("-"), FileManager.default.fileExists(atPath: a) { urls.append(URL(fileURLWithPath: a)) }
         }
         let app = AppModel.shared
         if app.docs.isEmpty {
             if let example, let ex = Examples.named(example) { app.openExample(ex) }
+            else if CommandLine.arguments.contains("--uitest-wave") { app.newWaveform() }
             else if urls.isEmpty { app.newDocument() }
         }
         if !urls.isEmpty { app.open(urls) }
@@ -190,6 +197,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let out = CommandLine.arguments[i + 1]
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 MainActor.assumeIsolated { UITest.run(snapshot: out) }
+            }
+            return
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--uitest-wave"), i + 1 < CommandLine.arguments.count {
+            let out = CommandLine.arguments[i + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                MainActor.assumeIsolated { UITest.runWave(snapshot: out) }
             }
             return
         }

@@ -44,13 +44,9 @@ enum Ops {
             }
             doc.wires[i].points = pts.map { map($0).cleaned }
         }
-        // Wire ends shared with a part that stays put stay with that part (a bridge joins the moved pin).
-        var stayPins = Set<PointKey>()
-        for e in original.elements where !ids.contains(e.id) && e.kind != .text {
-            for pin in elementGeometry(e, s).pins { stayPins.insert(pin.key) }
-        }
+        // Wires follow the part being moved, so the connection point (and its junction dot) moves
+        // with it. A part that stays put and shared that point gets a short bridge below instead.
         rubberBand(&doc, original: original, skip: ids) { p in
-            if stayPins.contains(p.key) { return nil }
             if let d = moved[p.key] { return d }
             for (a, b) in movedSegs where isInterior(p, a, b) { return map(p).cleaned - p }
             return nil

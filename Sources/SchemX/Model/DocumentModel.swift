@@ -93,7 +93,7 @@ final class DocumentModel: Identifiable {
     }
 
     private func pruneSelection() {
-        let ids = Set(doc.elements.map(\.id) + doc.wires.map(\.id))
+        let ids = Set(doc.elements.map(\.id) + doc.wires.map(\.id) + (doc.wave?.allIDs ?? []))
         selection = selection.intersection(ids)
     }
 
@@ -104,7 +104,7 @@ final class DocumentModel: Identifiable {
         revision += 1
     }
 
-    func selectAll() { select(Set(doc.elements.map(\.id) + doc.wires.map(\.id))) }
+    func selectAll() { select(Set(doc.elements.map(\.id) + doc.wires.map(\.id) + (doc.wave?.allIDs ?? []))) }
 
     var selectedElements: [Element] { doc.elements.filter { selection.contains($0.id) } }
     var selectedWires: [Wire] { doc.wires.filter { selection.contains($0.id) } }
@@ -129,8 +129,39 @@ final class DocumentModel: Identifiable {
         mutate { doc in
             doc.elements.removeAll { ids.contains($0.id) }
             doc.wires.removeAll { ids.contains($0.id) }
+            doc.wave?.signals.removeAll { ids.contains($0.id) }
+            doc.wave?.cursors.removeAll { ids.contains($0.id) }
+            doc.wave?.notes.removeAll { ids.contains($0.id) }
         }
         select([])
+    }
+
+    /// Draws a dashed box around the selected parts and selects it.
+    func encloseSelection(padding: CGFloat = grid) {
+        guard let r = selectionBounds() else { return }
+        var e = Element.make(.frame)
+        // Extra room at the top for the box's title.
+        let head = ceil((doc.settings.fontSize + 8) / grid) * grid
+        let x0 = floor((r.minX - padding) / grid) * grid, y0 = floor((r.minY - padding - head) / grid) * grid
+        let x1 = ceil((r.maxX + padding) / grid) * grid, y1 = ceil((r.maxY + padding) / grid) * grid
+        e.width = x1 - x0
+        e.height = y1 - y0
+        e.pos = P((x0 + x1) / 2, (y0 + y1) / 2)
+        // Behind everything else, so the parts inside stay on top.
+        mutate { $0.elements.insert(e, at: 0) }
+        select([e.id])
+    }
+
+    /// Bounds of the selected parts (with their labels) and wires.
+    func selectionBounds() -> CGRect? {
+        var r = CGRect.null
+        for e in selectedElements {
+            let g = elementGeometry(e, doc.settings)
+            r = r.union(g.body)
+            if let lb = g.labelBounds { r = r.union(lb) }
+        }
+        for w in selectedWires { r = r.union(itemsBounds(wireItems(w, doc.settings), doc.settings)) }
+        return r.isNull ? nil : r
     }
 
     func rotateSelection() {
@@ -184,9 +215,87 @@ final class DocumentModel: Identifiable {
         mutate("settings-\(key)") { body(&$0.settings) }
     }
 
+    // MARK: Waveform
+
+    /// Applies an edit to the waveform with undo.
+    func mutateWave(_ coalesce: String? = nil, _ body: (inout WaveDiagram) -> Void) {
+        mutate(coalesce) { doc in
+            guard var w = doc.wave else { return }
+            body(&w)
+            doc.wave = w
+        }
+    }
+
+    func addSignal(_ kind: SignalKind, configure: (inout WaveSignal) -> Void = { _ in }) {
+        guard let w = doc.wave else { return }
+        var sig = w.makeSignal(kind)
+        configure(&sig)
+        // New rows go below the selected one, else at the bottom.
+        let after = w.signals.lastIndex { selection.contains($0.id) }
+        mutateWave { wave in
+            if let after { wave.signals.insert(sig, at: after + 1) } else { wave.signals.append(sig) }
+        }
+        select([sig.id])
+    }
+
+    func moveSignal(_ id: UUID, by step: Int) {
+        mutateWave { wave in
+            guard let i = wave.signals.firstIndex(where: { $0.id == id }) else { return }
+            let j = min(max(0, i + step), wave.signals.count - 1)
+            guard i != j else { return }
+            let s = wave.signals.remove(at: i)
+            wave.signals.insert(s, at: j)
+        }
+    }
+
+    /// Moves selected cursors (by `dt` ticks) and notes (by `dt` ticks and `dy` units).
+    func nudgeWave(dt: Double, dy: CGFloat) {
+        let ids = selection
+        mutateWave("nudge") { wave in
+            for i in wave.cursors.indices where ids.contains(wave.cursors[i].id) {
+                wave.cursors[i].t = min(Double(wave.length), max(0, wave.cursors[i].t + dt))
+            }
+            for i in wave.notes.indices where ids.contains(wave.notes[i].id) {
+                let d = P(CGFloat(dt), dy)
+                wave.notes[i].a = wave.notes[i].a + d
+                wave.notes[i].b = wave.notes[i].b + d
+            }
+        }
+    }
+
+    func duplicateWaveItems() {
+        guard let w = doc.wave else { return }
+        var newIDs = Set<UUID>()
+        mutateWave { w2 in
+            for (i, s) in w.signals.enumerated().reversed() where selection.contains(s.id) {
+                var c = s
+                c.id = UUID()
+                newIDs.insert(c.id)
+                w2.signals.insert(c, at: i + 1)
+            }
+            for c in w.cursors where selection.contains(c.id) {
+                var n = c
+                n.id = UUID()
+                n.t = min(Double(w.length), n.t + 1)
+                newIDs.insert(n.id)
+                w2.cursors.append(n)
+            }
+            for n in w.notes where selection.contains(n.id) {
+                var c = n
+                c.id = UUID()
+                c.a.y += 10
+                c.b.y += 10
+                newIDs.insert(c.id)
+                w2.notes.append(c)
+            }
+        }
+        select(newIDs)
+    }
+
     // MARK: Clipboard
 
     func copySelection() {
+        if doc.isWave { copyAsImage(); return }
         guard !selection.isEmpty else { return }
         let clip = Clip(elements: selectedElements, wires: selectedWires)
         guard let json = try? JSONEncoder().encode(clip) else { return }
@@ -205,7 +314,7 @@ final class DocumentModel: Identifiable {
     }
 
     func paste() {
-        guard let data = NSPasteboard.general.data(forType: Self.clipType),
+        guard !doc.isWave, let data = NSPasteboard.general.data(forType: Self.clipType),
               let clip = try? JSONDecoder().decode(Clip.self, from: data) else { return }
         pasteCount += 1
         insert(clip, offset: P(grid * 2, grid * 2) * CGFloat(pasteCount))
@@ -213,6 +322,7 @@ final class DocumentModel: Identifiable {
 
     func duplicate() {
         guard !selection.isEmpty else { return }
+        if doc.isWave { duplicateWaveItems(); return }
         insert(Clip(elements: selectedElements, wires: selectedWires), offset: P(grid * 2, grid * 2))
     }
 

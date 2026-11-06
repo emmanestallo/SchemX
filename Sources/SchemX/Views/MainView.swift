@@ -69,7 +69,7 @@ struct TitleBar: View {
                 TitleButton(icon: "arrow.uturn.forward", help: "Redo (⇧⌘Z)") { app.active?.redo() }
                     .disabled(!(app.active?.canRedo ?? false))
                 Rectangle().fill(theme.border).frame(width: 1, height: 16).padding(.horizontal, 4)
-                TitleButton(icon: "arrow.up.left.and.down.right.magnifyingglass", help: "Zoom to Fit (⌘0)") { app.canvas?.zoomToFit() }
+                TitleButton(icon: "arrow.up.left.and.down.right.magnifyingglass", help: "Zoom to Fit (⌘0)") { app.zoomTarget?.zoomToFit() }
                 TitleButton(icon: "doc.on.clipboard", help: "Copy as Image (⇧⌘C)") { app.active?.copyAsImage() }
                 TitleButton(icon: "square.and.arrow.up", help: "Export PNG / JPG / SVG / PDF (⌘E)") { app.showExport = true }
                 Rectangle().fill(theme.border).frame(width: 1, height: 16).padding(.horizontal, 4)
@@ -176,7 +176,7 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(app.sidebarMode == .examples ? "EXAMPLES" : "COMPONENTS")
+            Text(app.sidebarMode == .examples ? "EXAMPLES" : (app.active?.doc.isWave == true ? "WAVEFORM" : "COMPONENTS"))
                 .font(.system(size: 11))
                 .foregroundStyle(theme.sidebarFG)
                 .padding(.horizontal, 20)
@@ -185,6 +185,8 @@ struct SidebarView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if app.sidebarMode == .examples {
                         ExamplesList()
+                    } else if let d = app.active, d.doc.isWave {
+                        WavePalette(doc: d)
                     } else {
                         ComponentPalette()
                     }
@@ -424,7 +426,9 @@ struct EditorArea: View {
     var body: some View {
         VStack(spacing: 0) {
             TabBar()
-            if let doc = app.active {
+            if let doc = app.active, doc.doc.isWave {
+                WaveCanvasHost(doc: doc)
+            } else if let doc = app.active {
                 CanvasHost(doc: doc)
             } else {
                 theme.editor
@@ -481,6 +485,17 @@ struct TabBar: View {
             }
             .buttonStyle(.plain)
             .help("New Schematic (⌘N)")
+            Button {
+                app.newWaveform()
+            } label: {
+                Image(systemName: "waveform.path")
+                    .font(.system(size: 12))
+                    .foregroundStyle(theme.dimFG)
+                    .frame(width: 32, height: 35)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("New Waveform (⌥⌘N)")
             Spacer(minLength: 0)
         }
         .frame(height: 35)
@@ -498,9 +513,9 @@ struct TabItem: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "point.3.connected.trianglepath.dotted")
+            Image(systemName: doc.doc.isWave ? "waveform.path" : "point.3.connected.trianglepath.dotted")
                 .font(.system(size: 11))
-                .foregroundStyle(Color(hex: 0x75BEFF))
+                .foregroundStyle(Color(hex: doc.doc.isWave ? 0x89D185 : 0x75BEFF))
             Text(doc.title)
                 .font(.system(size: 13))
                 .foregroundStyle(active ? theme.tabActiveFG : theme.tabInactiveFG)
@@ -541,11 +556,15 @@ struct StatusBar: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
 
+    private var isWave: Bool { app.active?.doc.isWave == true }
+
     private var hint: String {
+        if isWave { return app.waveTool.hint }
         switch app.tool {
         case .select: return "Drag to move · drag a wire segment to reposition it · Space rotate · X/Y mirror"
         case .wire: return "Click to add bends · double-click, Esc or click a pin to finish · Space flips the bend"
         case .diagWire: return "Click to add points · Shift snaps to 45° · double-click or Esc to finish"
+        case .place("frame"): return "Drag to draw a dashed box around parts · click for a default size · ⌘G encloses the selection"
         case .place: return "Click to place · Space rotate · X/Y mirror · Esc done"
         }
     }
@@ -553,8 +572,8 @@ struct StatusBar: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: 5) {
-                Image(systemName: "point.3.connected.trianglepath.dotted").font(.system(size: 11))
-                Text(app.tool.title)
+                Image(systemName: isWave ? "waveform.path" : "point.3.connected.trianglepath.dotted").font(.system(size: 11))
+                Text(isWave ? app.waveTool.title : app.tool.title)
             }
             .padding(.horizontal, 10)
             .frame(maxHeight: .infinity)
@@ -568,13 +587,15 @@ struct StatusBar: View {
                 .padding(.horizontal, 10)
                 .lineLimit(1)
             Spacer(minLength: 8)
-            if let c = app.cursor {
+            if isWave {
+                if let t = app.waveTime { Text(String(format: "t %.2f", t)).padding(.horizontal, 10) }
+            } else if let c = app.cursor {
                 Text("X \(Int(c.x))   Y \(Int(c.y))").padding(.horizontal, 10)
             }
             Text("\(Int((app.zoom * 100).rounded()))%")
                 .padding(.horizontal, 10)
                 .help("Zoom (100% = actual size in exported files)")
-            Text("Grid \(Int(grid))").padding(.horizontal, 10)
+            if !isWave { Text("Grid \(Int(grid))").padding(.horizontal, 10) }
         }
         .font(.system(size: 12))
         .foregroundStyle(theme.statusFG)

@@ -5,7 +5,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "52436A07-A9FB-42C9-97B8-3799F9FFEE09",
+      "id" : "F35E9B78-BE01-40C5-A7A2-DCB82526C5C3",
       "kind" : "nmos",
       "labelOffset" : [
         0,
@@ -31,7 +31,7 @@
       "flip" : true,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "BE6DF28E-5304-4551-8FF8-4F88B0F35554",
+      "id" : "EC85AE2B-E4EB-47A2-894C-107446F6984C",
       "kind" : "nmos",
       "labelOffset" : [
         0,
@@ -57,7 +57,7 @@
       "flip" : true,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "272BC548-7111-4AC4-B6F6-80615D39ED2C",
+      "id" : "DB29A6A0-9180-4B86-AA86-2269134179DB",
       "kind" : "pmos",
       "labelOffset" : [
         0,
@@ -83,7 +83,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "38ABE58D-70D6-4B92-BF66-7872A45C27D9",
+      "id" : "E6ED4CD0-6C88-4C97-BBAE-2CE15E66F9C9",
       "kind" : "pmos",
       "labelOffset" : [
         0,
@@ -109,7 +109,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "2AFCC591-93CD-4EA8-8EE5-761BC357AD13",
+      "id" : "2ED180B6-7666-4536-8C3F-913CE90B8956",
       "kind" : "isource",
       "labelOffset" : [
         0,
@@ -135,7 +135,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "F38A4CD5-C898-4964-8849-FC0A8FE8EAE6",
+      "id" : "0D0083CA-5C34-4E8B-8551-BEC417A7D044",
       "kind" : "ground",
       "labelOffset" : [
         0,
@@ -161,7 +161,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "D2930A4D-B5D4-42D7-9C3E-E46ED5709E5C",
+      "id" : "AADE46B2-8E74-4F11-B6F0-025A4120969F",
       "kind" : "vdd",
       "labelOffset" : [
         0,
@@ -187,7 +187,7 @@
       "flip" : false,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "405864B6-97DC-4AEA-B94D-5D119AFD1986",
+      "id" : "5AF51C09-7E57-40B4-91EA-81C5D7DB9462",
       "kind" : "terminal",
       "labelOffset" : [
         0,
@@ -213,7 +213,7 @@
       "flip" : true,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "058028BD-0759-4163-A0EA-B27357262C84",
+      "id" : "4874E59B-C6BB-4E4A-B9BC-BD6F756172B6",
       "kind" : "terminal",
       "labelOffset" : [
         0,
@@ -239,7 +239,7 @@
       "flip" : true,
       "fontSize" : 0,
       "height" : 40,
-      "id" : "15F05DC3-861F-455C-8F4C-25828F04194A",
+      "id" : "08E64EDD-F229-4D73-B158-A4A7A94BA9DB",
       "kind" : "terminal",
       "labelOffset" : [
         0,
@@ -275,13 +275,13 @@
     "resistorStyle" : "zigzag",
     "wireJumps" : true
   },
-  "version" : 1,
+  "version" : 2,
   "wires" : [
     {
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "67C7BA65-FDF5-41A3-9A0C-F5D484EF2A89",
+      "id" : "0ED16DFA-7CA1-4382-B7E2-A96BC177A459",
       "points" : [
         [
           150,
@@ -297,7 +297,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "DBE02254-5431-40BA-A3E4-DEB515770492",
+      "id" : "85265F85-322C-4996-86FD-6A2C9D9C678A",
       "points" : [
         [
           110,
@@ -317,7 +317,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "4BDC0755-AA68-42B0-883C-0201A9CA9380",
+      "id" : "EE5D2734-7F48-4BCE-8127-49C6DA90227D",
       "points" : [
         [
           110,
@@ -341,7 +341,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "5B8ED1A2-D1AA-4FB1-B0A3-A043235C3FDB",
+      "id" : "D6858589-F1D3-4878-A546-4595A673762E",
       "points" : [
         [
           110,
@@ -365,7 +365,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "8381962F-F4AA-4603-AB41-42AD71E1EB93",
+      "id" : "6AA5C317-DBB4-4CB4-BF46-0A5844C4DA78",
       "points" : [
         [
           210,
@@ -381,7 +381,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "DDE668D2-A2FC-4727-AC3D-1CA91B498955",
+      "id" : "46045A0C-2F24-4F7E-89DD-4DB1D7144145",
       "points" : [
         [
           50,
@@ -397,7 +397,7 @@
       "arrowEnd" : false,
       "arrowStart" : false,
       "dashed" : false,
-      "id" : "FC539373-CBE2-4D49-85D3-AC56314CAF9F",
+      "id" : "F650AE9E-ECB8-4768-A8AE-4B76DFD3DE7D",
       "points" : [
         [
           250,

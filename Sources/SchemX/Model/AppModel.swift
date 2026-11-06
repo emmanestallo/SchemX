@@ -14,6 +14,9 @@ final class AppModel {
     var docs: [DocumentModel] = []
     var activeID: UUID?
     var tool: Tool = .select
+    var waveTool: WaveTool = .select
+    /// Time under the mouse on a waveform canvas, in ticks.
+    var waveTime: Double?
     var placeRot = 0
     var placeFlip = false
     var sidebarMode: SidebarMode? = .components
@@ -27,6 +30,10 @@ final class AppModel {
     var recentFiles: [String]
 
     @ObservationIgnored weak var canvas: CanvasView?
+    @ObservationIgnored weak var waveCanvas: WaveCanvasView?
+
+    /// The canvas zoom commands go to (schematic or waveform).
+    var zoomTarget: ZoomableCanvas? { active?.doc.isWave == true ? waveCanvas : canvas }
     @ObservationIgnored private var untitledCounter = 0
 
     static let fileType = UTType(exportedAs: "com.emman.schemx.schematic", conformingTo: .json)
@@ -52,6 +59,11 @@ final class AppModel {
         canvas?.toolChanged()
     }
 
+    func setWaveTool(_ t: WaveTool) {
+        waveTool = t
+        waveCanvas?.toolChanged()
+    }
+
     // MARK: Documents
 
     @discardableResult
@@ -67,6 +79,12 @@ final class AppModel {
         docs.append(d)
         activeID = d.id
         return d
+    }
+
+    @discardableResult
+    func newWaveform() -> DocumentModel {
+        untitledCounter += 1
+        return newDocument(.waveform(), name: "Waveform-\(untitledCounter)")
     }
 
     func openExample(_ ex: Example) {

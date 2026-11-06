@@ -31,7 +31,9 @@ struct InspectorContent: View {
         let els = doc.selectedElements
         let wires = doc.selectedWires
         VStack(alignment: .leading, spacing: 0) {
-            if els.count == 1 && wires.isEmpty {
+            if doc.doc.isWave {
+                WaveInspector(doc: doc)
+            } else if els.count == 1 && wires.isEmpty {
                 ElementInspector(doc: doc, element: els[0])
             } else if wires.count == 1 && els.isEmpty {
                 WireInspector(doc: doc, wire: wires[0])
@@ -345,7 +347,7 @@ struct ElementInspector: View {
                         if k.hasText {
                             InputBox(placeholder: "e.g. M_1", text: bind(\.name, "name"))
                         } else {
-                            InputBox(placeholder: "e.g. M_1", text: bind(\.name, "name"), focus: $mainFocus)
+                            InputBox(placeholder: k == .frame ? "e.g. On-chip" : "e.g. M_1", text: bind(\.name, "name"), focus: $mainFocus)
                         }
                     }
                     FieldRow(label: "Value") {
@@ -378,6 +380,9 @@ struct ElementInspector: View {
                     VSButton(title: "Duplicate", icon: "plus.square.on.square") { doc.duplicate() }
                     VSButton(title: "Delete", icon: "trash") { doc.deleteSelection() }
                 }
+                if k != .frame {
+                    VSButton(title: "Enclose in dashed box  (⌘G)", icon: "rectangle.dashed") { doc.encloseSelection() }
+                }
             }
         }
         .onChange(of: app.focusToken) { _, _ in mainFocus = true }
@@ -391,9 +396,10 @@ struct ElementInspector: View {
     private func valuePlaceholder(_ k: Kind) -> String {
         switch k {
         case .nmos, .pmos: return "e.g. W/L = 10/0.18"
+        case .frame: return "Optional"
         case .resistor: return "e.g. 1 kΩ"
         case .capacitor, .varactor: return "e.g. 1 pF"
-        case .inductor: return "e.g. 2 nH"
+        case .inductor, .inductorCT: return "e.g. 2 nH"
         case .vsource, .vac, .battery: return "e.g. 1.2 V"
         case .isource: return "e.g. 100 μA"
         default: return "Optional"
@@ -419,6 +425,24 @@ struct ElementInspector: View {
                     NumberBox(value: bind(\.height, "height"), step: 2 * grid, range: 20...2000)
                 }
                 CheckRow(title: "Dashed outline", isOn: bind(\.dashed, "dashed"))
+            }
+        case .frame:
+            InspectorGroup(title: "Box") {
+                HStack(spacing: 8) {
+                    Text("W").font(UI.uiFont).foregroundStyle(theme.dimFG)
+                    NumberBox(value: bind(\.width, "width"), step: grid, range: 20...4000)
+                    Text("H").font(UI.uiFont).foregroundStyle(theme.dimFG)
+                    NumberBox(value: bind(\.height, "height"), step: grid, range: 20...4000)
+                }
+                CheckRow(title: "Dashed outline", isOn: bind(\.dashed, "dashed"))
+                CheckRow(title: "Rounded corners", isOn: bind(\.rounded, "rounded"))
+                FieldRow(label: "Title") {
+                    Segmented(options: [(false, "Inside"), (true, "Above")], selection: bind(\.labelAbove, "labelAbove"))
+                }
+                Text("The name is the box's title, at the top-left corner. Drag the corner handle to resize; click the outline to select.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.dimFG)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         case .opamp, .opampDiff:
             InspectorGroup(title: "Inputs") {
@@ -502,6 +526,7 @@ struct MultiInspector: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
             InspectorGroup(title: "Arrange") {
+                VSButton(title: "Enclose in dashed box  (⌘G)", icon: "rectangle.dashed") { doc.encloseSelection() }
                 TransformButtons(doc: doc)
                 HStack(spacing: 6) {
                     VSButton(title: "Duplicate", icon: "plus.square.on.square") { doc.duplicate() }
@@ -627,6 +652,7 @@ struct DocumentInspector: View {
         ("N P R C B L", "NMOS PMOS R C C-bottom L"),
         ("V I G H", "V-src I-src ground VDD"),
         ("K A U M T", "block amp op-amp sum text"),
+        ("E / ⌘G", "Dashed box / enclose selection"),
         ("1 2 3", "Input / output / inout pin"),
         ("Space", "Rotate (wire: flip bend)"),
         ("X / Y", "Mirror horiz. / vert."),
