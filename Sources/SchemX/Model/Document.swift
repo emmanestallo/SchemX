@@ -12,6 +12,7 @@ enum Kind: String, Codable, CaseIterable {
     case pinIn, pinOut, pinInOut
     case opamp, opampDiff, amplifier, block, summer, mixer
     case text, frame
+    case gm, oscillator, adc, dac, dff, gate
 
     var displayName: String {
         switch self {
@@ -47,6 +48,12 @@ enum Kind: String, Codable, CaseIterable {
         case .mixer: return "Mixer / Multiplier"
         case .text: return "Text"
         case .frame: return "Dashed Box"
+        case .gm: return "Transconductor (g_m)"
+        case .oscillator: return "Oscillator"
+        case .adc: return "ADC"
+        case .dac: return "DAC"
+        case .dff: return "D Flip-Flop"
+        case .gate: return "Logic Gate"
         }
     }
 
@@ -68,10 +75,18 @@ enum Kind: String, Codable, CaseIterable {
         }
     }
 
-    var hasText: Bool { self == .block || self == .amplifier || self == .text }
+    var hasText: Bool { [.block, .amplifier, .text, .gm, .adc, .dac].contains(self) }
     var isResizable: Bool { self == .block || self == .frame }
     /// Parts with no pins that never take part in wiring.
     var isAnnotation: Bool { self == .text || self == .frame }
+}
+
+enum GateType: String, Codable, CaseIterable, Identifiable {
+    case and, nand, or, nor, xor, xnor, not, buffer
+    var id: String { rawValue }
+    var title: String { self == .buffer ? "Buffer" : rawValue.uppercased() }
+    var inverted: Bool { [.nand, .nor, .xnor, .not].contains(self) }
+    var singleInput: Bool { self == .not || self == .buffer }
 }
 
 enum PlateStyle: String, Codable, CaseIterable, Identifiable {
@@ -119,6 +134,14 @@ struct Element: Codable, Identifiable, Equatable {
     var rounded = false
     /// Dashed box: title above the top-left corner instead of inside it.
     var labelAbove = false
+    /// g_m block: differential inputs and outputs.
+    var differential = false
+    /// Logic gate type and number of inputs (2 or 3).
+    var gate: GateType = .and
+    var inputs = 2
+    /// Flip-flop outputs.
+    var showQ = true
+    var showQbar = true
 
     init(kind: Kind, pos: CGPoint = .zero) {
         self.kind = kind
@@ -128,6 +151,7 @@ struct Element: Codable, Identifiable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id, kind, pos, rot, flip, name, value, showName, showValue, labelOffset
         case text, width, height, plate, dashed, swapInputs, fontSize, mark, rounded, labelAbove
+        case differential, gate, inputs, showQ, showQbar
     }
 
     init(from decoder: Decoder) throws {
@@ -152,13 +176,19 @@ struct Element: Codable, Identifiable, Equatable {
         mark = c.value(.mark, "+")
         rounded = c.value(.rounded, false)
         labelAbove = c.value(.labelAbove, false)
+        differential = c.value(.differential, false)
+        gate = c.value(.gate, GateType.and)
+        inputs = c.value(.inputs, 2)
+        showQ = c.value(.showQ, true)
+        showQbar = c.value(.showQbar, true)
     }
 
     /// An element of `kind` with sensible defaults.
     static func make(_ kind: Kind) -> Element {
         var e = Element(kind: kind)
         switch kind {
-        case .ground, .dot, .opamp, .opampDiff, .summer, .mixer, .text, .block, .amplifier:
+        case .ground, .dot, .opamp, .opampDiff, .summer, .mixer, .text, .block, .amplifier,
+             .gm, .oscillator, .adc, .dac, .dff, .gate:
             e.showName = false
         case .vdd:
             e.name = "V_{DD}"
@@ -178,6 +208,9 @@ struct Element: Codable, Identifiable, Equatable {
         case .block: e.text = "H(s)"
         case .amplifier: e.text = "A"
         case .text: e.text = "Text"
+        case .gm: e.text = "g_m"
+        case .adc: e.text = "ADC"
+        case .dac: e.text = "DAC"
         case .frame:
             e.width = 120
             e.height = 80

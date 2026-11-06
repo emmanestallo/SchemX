@@ -320,7 +320,7 @@ struct ElementInspector: View {
         let k = element.kind
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(k.displayName)
+                Text(k == .gate ? (element.gate == .buffer ? "Buffer" : "\(element.gate.title) Gate") : k.displayName)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(theme.fg)
                 Spacer()
@@ -440,6 +440,47 @@ struct ElementInspector: View {
                     Segmented(options: [(false, "Inside"), (true, "Above")], selection: bind(\.labelAbove, "labelAbove"))
                 }
                 Text("The name is the box's title, at the top-left corner. Drag the corner handle to resize; click the outline to select.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.dimFG)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        case .gm:
+            InspectorGroup(title: "Transconductor") {
+                CheckRow(title: "Differential inputs and outputs", isOn: bind(\.differential, "differential"))
+                if element.differential {
+                    CheckRow(title: "Swap + / − signs", isOn: bind(\.swapInputs, "swap"))
+                }
+                Text("Switching to differential changes the pins, so reconnect its wires afterwards.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.dimFG)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        case .gate:
+            InspectorGroup(title: "Gate") {
+                Segmented(options: [(GateType.and, "AND"), (.nand, "NAND"), (.or, "OR"), (.nor, "NOR")],
+                          selection: bind(\.gate, "gate"))
+                Segmented(options: [(GateType.xor, "XOR"), (.xnor, "XNOR"), (.not, "NOT"), (.buffer, "BUF")],
+                          selection: bind(\.gate, "gate"))
+                if !element.gate.singleInput {
+                    FieldRow(label: "Inputs") {
+                        Segmented(options: [(2, "2"), (3, "3")], selection: bind(\.inputs, "inputs"))
+                    }
+                }
+            }
+        case .dff:
+            InspectorGroup(title: "Outputs") {
+                HStack(spacing: 16) {
+                    CheckRow(title: "Show Q", isOn: bind(\.showQ, "showQ"))
+                    CheckRow(title: "Show Q̄", isOn: bind(\.showQbar, "showQbar"))
+                }
+                Text("A hidden output loses its lead and pin; wires attached to it stay where they are.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.dimFG)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        case .adc, .dac:
+            InspectorGroup(title: "Pins") {
+                Text("Input on the left, output on the right, clock at the bottom. Edit the text to rename it (e.g. SAR ADC).")
                     .font(.system(size: 11))
                     .foregroundStyle(theme.dimFG)
                     .fixedSize(horizontal: false, vertical: true)

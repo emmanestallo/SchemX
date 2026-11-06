@@ -398,6 +398,70 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
     case .text:
         b.text(e.text, at: .zero, size: textSize)
 
+    case .gm:
+        // Transconductor: a trapezoid narrowing toward the output.
+        b.poly([P(-20, -20), P(20, -14), P(20, 14), P(-20, 20)], closed: true)
+        if e.differential {
+            for y: CGFloat in [-10, 10] {
+                b.line(P(-30, y), P(-20, y))
+                b.line(P(20, y), P(30, y))
+            }
+            b.signs.append((e.swapInputs ? .minus : .plus, P(-14, -10), 6))
+            b.signs.append((e.swapInputs ? .plus : .minus, P(-14, 10), 6))
+            b.signs.append((e.swapInputs ? .plus : .minus, P(14, -9), 5))
+            b.signs.append((e.swapInputs ? .minus : .plus, P(14, 9), 5))
+            if !e.text.isEmpty { b.text(e.text, at: P(0, 0), size: textSize * 0.9) }
+            b.pins = [P(-30, -10), P(-30, 10), P(30, -10), P(30, 10)]
+        } else {
+            b.line(P(-30, 0), P(-20, 0))
+            b.line(P(20, 0), P(30, 0))
+            if !e.text.isEmpty { b.text(e.text, at: P(-1, 0), size: textSize) }
+            b.pins = [P(-30, 0), P(30, 0)]
+        }
+        b.label = P(0, -24)
+
+    case .oscillator:
+        b.circle(.zero, 20)
+        var pts: [CGPoint] = []
+        for i in 0...36 {
+            let x = -12 + 24 * CGFloat(i) / 36
+            pts.append(P(x, -7 * sin(CGFloat.pi * x / 12)))
+        }
+        b.poly(pts)
+        b.pins = [P(-20, 0), P(20, 0), P(0, -20), P(0, 20)]
+        b.label = P(17, -17)
+
+    case .adc, .dac:
+        // Converters: the ADC points at its output, the DAC (its mirror image) at its input.
+        // Input on the left, output on the right, clock at the bottom.
+        let k: CGFloat = e.kind == .adc ? 1 : -1
+        b.poly([P(-30, -20), P(14, -20), P(30, 0), P(14, 20), P(-30, 20)].map { P($0.x * k, $0.y) }, closed: true)
+        if !e.text.isEmpty { b.text(e.text, at: P(-6 * k, 0), size: textSize) }
+        b.pins = [P(-30, 0), P(30, 0), P(0, 20)]
+        b.label = P(0, -24)
+
+    case .dff:
+        b.poly([P(-20, -30), P(20, -30), P(20, 30), P(-20, 30)], closed: true)
+        for y: CGFloat in [-20, 20] { b.line(P(-30, y), P(-20, y)) }
+        b.poly([P(-20, 14), P(-13, 20), P(-20, 26)])      // clock input marker
+        let ts = textSize * 0.85
+        b.text("D", at: P(-13, -20), size: ts)
+        b.pins = [P(-30, -20), P(-30, 20)]
+        if e.showQ {
+            b.line(P(20, -20), P(30, -20))
+            b.text("Q", at: P(13, -20), size: ts)
+            b.pins.append(P(30, -20))
+        }
+        if e.showQbar {
+            b.line(P(20, 20), P(30, 20))
+            b.text("\\bar{Q}", at: P(13, 20), size: ts)
+            b.pins.append(P(30, 20))
+        }
+        b.label = P(0, -34)
+
+    case .gate:
+        buildGate(e, &b)
+
     case .frame:
         // Grouping outline drawn around other parts: no pins, never filled.
         let w = max(grid * 2, e.width), h = max(grid * 2, e.height)
@@ -409,6 +473,59 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
         b.label = P(-w / 2, -h / 2)
     }
     return b
+}
+
+/// ANSI logic gate: inputs on the left (10 apart), output at (30, 0).
+private func buildGate(_ e: Element, _ b: inout SymbolBuilder) {
+    let g = e.gate
+    let ys: [CGFloat] = g.singleInput ? [0] : (e.inputs >= 3 ? [-10, 0, 10] : [-10, 10])
+    var tip: CGFloat = 15
+    // x where an input lead meets the body at height y.
+    var inputEnd: (CGFloat) -> CGFloat = { _ in -15 }
+    let body = CGMutablePath()
+    switch g {
+    case .and, .nand:
+        body.move(to: P(-15, -15))
+        body.addLine(to: P(0, -15))
+        body.addArcCurve(center: .zero, radius: 15, from: -90, to: 90, connect: true)
+        body.addLine(to: P(-15, 15))
+        body.closeSubpath()
+    case .or, .nor, .xor, .xnor:
+        // Back edge: quadratic from (-15, 15) through control (-7, 0) to (-15, -15).
+        func back(_ shift: CGFloat) -> (CGFloat) -> CGFloat {
+            { y in
+                let t = (1 - y / 15) / 2
+                return -15 * (1 - t) * (1 - t) + 2 * (1 - t) * t * -7 - 15 * t * t + shift
+            }
+        }
+        body.move(to: P(-15, -15))
+        body.addCurve(to: P(15, 0), control1: P(0, -15), control2: P(9, -8))
+        body.addCurve(to: P(-15, 15), control1: P(9, 8), control2: P(0, 15))
+        body.addQuadCurve(to: P(-15, -15), control: P(-7, 0))
+        body.closeSubpath()
+        inputEnd = back(0)
+        if g == .xor || g == .xnor {
+            let extra = CGMutablePath()
+            extra.move(to: P(-20, 15))
+            extra.addQuadCurve(to: P(-20, -15), control: P(-12, 0))
+            b.stroke(extra)
+            inputEnd = back(-5)
+        }
+    case .not, .buffer:
+        body.addLines(between: [P(-15, -13), P(-15, 13), P(12, 0)])
+        body.closeSubpath()
+        tip = 12
+    }
+    b.stroke(body)
+    for y in ys { b.line(P(-30, y), P(inputEnd(y), y)) }
+    if g.inverted {
+        b.circle(P(tip + 3, 0), 3)
+        b.line(P(tip + 6, 0), P(30, 0))
+    } else {
+        b.line(P(tip, 0), P(30, 0))
+    }
+    b.pins = ys.map { P(-30, $0) } + [P(30, 0)]
+    b.label = P(0, -20)
 }
 
 // MARK: - World geometry

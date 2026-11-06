@@ -17,7 +17,9 @@
 
 - **Razavi-style symbols** — NMOS/PMOS with the arrow on the source (no bulk), NPN/PNP, resistors, capacitors with a
   marked bottom plate, varactors, inductors (plain and center-tapped), diodes, voltage/current/AC/dependent sources, switches.
-- **Block diagrams** — resizable blocks, amplifiers, single-ended and fully differential op-amps, summers, mixers, text.
+- **Block diagrams** — resizable blocks, amplifiers, single-ended and fully differential op-amps, g_m (transconductor)
+  trapezoids (single-ended or differential), oscillators, ADC / DAC converters, summers, mixers, text.
+- **Digital** — D flip-flop and AND / NAND / OR / NOR / XOR / XNOR (2 or 3 inputs), NOT and buffer gates.
 - **Dashed boxes** — drag a dashed (or solid, optionally rounded) frame around a group of parts, or select them
   and press **⌘G** to enclose them; the box's name becomes its title.
 - **Waveform tab** — timing diagrams next to your schematics: clocks, digital levels (0/1/X/Z), buses with values,

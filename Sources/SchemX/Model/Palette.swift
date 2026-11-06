@@ -25,6 +25,8 @@ struct PaletteItem: Identifiable {
     let kind: Kind
     let key: Character?
     var plate: PlateStyle = .flat
+    /// Extra setup for variants that share a kind (e.g. gate types).
+    var setup: ((inout Element) -> Void)? = nil
 
     func makeElement(in doc: Schematic, at p: CGPoint, rot: Int = 0, flip: Bool = false) -> Element {
         var e = Element.make(kind)
@@ -33,6 +35,7 @@ struct PaletteItem: Identifiable {
         e.rot = rot
         e.flip = flip
         if kind.namePrefix != nil { e.name = doc.nextName(for: kind) }
+        setup?(&e)
         return e
     }
 }
@@ -85,9 +88,19 @@ enum Palette {
             PaletteItem(id: "opampdiff", title: "Fully Diff. Op-Amp", kind: .opampDiff, key: nil),
             PaletteItem(id: "summer", title: "Summer", kind: .summer, key: "m"),
             PaletteItem(id: "mixer", title: "Mixer", kind: .mixer, key: nil),
+            PaletteItem(id: "gm", title: "Transconductor (g_m)", kind: .gm, key: nil),
+            PaletteItem(id: "oscillator", title: "Oscillator", kind: .oscillator, key: nil),
+            PaletteItem(id: "adc", title: "ADC", kind: .adc, key: nil),
+            PaletteItem(id: "dac", title: "DAC", kind: .dac, key: nil),
             PaletteItem(id: "text", title: "Text", kind: .text, key: "t"),
             PaletteItem(id: "frame", title: "Dashed Box", kind: .frame, key: "e"),
         ]),
+        PaletteSection(title: "Digital", items: [
+            PaletteItem(id: "dff", title: "D Flip-Flop", kind: .dff, key: nil),
+        ] + GateType.allCases.map { g in
+            PaletteItem(id: "gate-" + g.rawValue, title: g == .buffer ? "Buffer" : "\(g.title) Gate", kind: .gate, key: nil,
+                        setup: { $0.gate = g })
+        }),
     ]
 
     static let all: [PaletteItem] = sections.flatMap(\.items)
