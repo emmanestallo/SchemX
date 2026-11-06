@@ -432,9 +432,9 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
         b.label = P(17, -17)
 
     case .adc, .dac:
-        // Converters: the ADC points at its output, the DAC (its mirror image) at its input.
-        // Input on the left, output on the right, clock at the bottom.
-        let k: CGFloat = e.kind == .adc ? 1 : -1
+        // Converters: the pointed side is the analog side (ADC input, DAC output); each is the
+        // other's mirror image. Input on the left, output on the right, clock at the bottom.
+        let k: CGFloat = e.kind == .dac ? 1 : -1
         b.poly([P(-30, -20), P(14, -20), P(30, 0), P(14, 20), P(-30, 20)].map { P($0.x * k, $0.y) }, closed: true)
         if !e.text.isEmpty { b.text(e.text, at: P(-6 * k, 0), size: textSize) }
         b.pins = [P(-30, 0), P(30, 0), P(0, 20)]
