@@ -178,8 +178,13 @@ enum Exporter {
                         let fallback = family.lowercased().contains("times") || family.lowercased().contains("serif") || family.lowercased().contains("palatino") ? "serif" : "sans-serif"
                         out += "<text x=\"\(fmt(r.origin.x))\" y=\"\(fmt(r.origin.y))\" font-family=\"'\(escape(family))', \(fallback)\" font-size=\"\(fmt(CTFontGetSize(r.font)))\"\(italic)\(bold) fill=\"#000000\" stroke=\"none\" xml:space=\"preserve\">\(escape(r.text))</text>\n"
                     }
-                    for (a, b, w) in lay.bars {
-                        out += "<path d=\"M\(fmt(a.x)) \(fmt(a.y))L\(fmt(b.x)) \(fmt(b.y))\" stroke-width=\"\(fmt(w))\" stroke-linecap=\"butt\"/>\n"
+                    for st in lay.strokes {
+                        let cap = st.cap == .round ? "round" : (st.cap == .square ? "square" : "butt")
+                        let join = st.join == .round ? "round" : (st.join == .bevel ? "bevel" : "miter")
+                        out += "<path d=\"\(svgPath(st.path))\" stroke-width=\"\(fmt(st.width))\" stroke-linecap=\"\(cap)\" stroke-linejoin=\"\(join)\"/>\n"
+                    }
+                    for f in lay.fills {
+                        out += "<path d=\"\(svgPath(f))\" fill=\"#000000\" stroke=\"none\"/>\n"
                     }
                 }
             }

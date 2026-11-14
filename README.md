@@ -27,7 +27,8 @@
 - **Pins & supplies** — input, output and inout pins, terminals, GND and VDD.
 - **Smart wiring** — horizontal/vertical or diagonal wires; automatic junction dots; hops where wires cross;
   wires stay attached when you move, rotate or mirror parts; drag any wire segment to reposition it.
-- **Typeset labels** — `V_{DD}` subscripts, `x^2` superscripts, `\phi` / `\omega` / `\Delta` Greek, `\bar{\phi}_1` overlines.
+- **LaTeX labels** — `V_{DD}` subscripts, `\phi` Greek and `\bar{\phi}_1` overlines anywhere; `$…$` for real math:
+  `\frac`, `\sqrt`, `\left( \right)`, accents, `\sum`/`\int` with limits, TeX operator spacing — vector in every export.
 - **Selectable symbol styles** — MOSFET, resistor, inductor and capacitor variants, switchable per drawing.
   All two-terminal parts share the same 60-unit (3-grid) length, so they line up in parallel branches.
 - **Export** — PNG / JPG (up to 8×), SVG (editable text or outlines) and PDF (vector, ideal for LaTeX),
@@ -115,13 +116,27 @@ Tick lines, tick numbers and the hover highlight are editing aids only; exports 
 
 ### Label markup
 
+Labels, part names, values and block text all accept LaTeX-style markup.
+
 | Type | Renders as |
 |---|---|
 | `V_{DD}` or `V_DD` | V with subscript DD |
-| `x^2` | x squared |
-| `\phi_1`, `\omega`, `\Delta`, `\mu` … | Greek letters |
-| `\bar{\phi}_1` | φ with an overline, subscript 1 |
-| `\_` | a literal underscore |
+| `x^2`, `x_1^2` | superscript; subscript and superscript stacked |
+| `\phi_1`, `\omega`, `\Delta`, `\mu` … | Greek letters (plus `\infty`, `\pm`, `\approx`, `\leq`, `\to`, `\parallel` …) |
+| `\bar{\phi}_1`, `\overline{Q}` | overlines |
+| `\frac{g_m}{C_L}`, `\sqrt{LC}`, `\sqrt[3]{x}` | fractions and radicals |
+| `\hat{x}` `\tilde{x}` `\dot{x}` `\ddot{x}` `\vec{E}` `\widehat{abc}` | accents |
+| `\left( \frac{a}{b} \right)`, `\big[`, `\binom{n}{k}` | delimiters that grow with their content |
+| `\sum_{k=0}^{N}`, `\int_0^T`, `\sin`, `\log`, `\max` … | big operators, function names |
+| `\text{dB}`, `\mathrm{eff}`, `\mathbf{v}`, `\mathbb{R}` | font styles |
+| `\,` `\;` `\quad` | spacing |
+| `\_`, `\$` | a literal underscore / dollar sign |
+
+Wrap math in `$…$` to typeset it like TeX: italic variables, upright digits, proper spacing around `=` and `+`,
+`-` drawn as a minus sign, spaces ignored and single-token scripts (`$V_DD$` is V<sub>D</sub>D; write `$V_{DD}$`).
+For example `$H(s) = \dfrac{A_0}{1 + s/\omega_p}$` or `$\omega_0 = \frac{1}{\sqrt{LC}}$`.
+A top-level `\frac` is full size so labels stay legible; nested fractions shrink, and `\tfrac` is always compact.
+Outside `$…$` text keeps the drawing's font style and `V_DD` takes the whole word as its subscript.
 
 ### Symbol styles
 
