@@ -25,6 +25,9 @@ final class AppModel {
     var showGrid: Bool { didSet { UserDefaults.standard.set(showGrid, forKey: "showGrid") } }
     /// Bumped to ask the inspector to focus its main text field.
     var focusToken = 0
+    /// Last focus request already acted on, so a stale request can't grab focus later (e.g. when a
+    /// band selection briefly holds one part) and leave the canvas without the keyboard.
+    @ObservationIgnored var focusHandled = 0
     var cursor: CGPoint?
     var zoom: CGFloat = 2
     var recentFiles: [String]

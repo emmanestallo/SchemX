@@ -12,7 +12,8 @@ enum Kind: String, Codable, CaseIterable {
     case pinIn, pinOut, pinInOut
     case opamp, opampDiff, amplifier, block, summer, mixer
     case text, frame
-    case gm, oscillator, adc, dac, dff, gate
+    case gm, oscillator, adc, dac, dff, gate, mux, demux, accumulator
+    case currentArrow, voltageMarker, srLatch, coupledInductors, comparator, port, crystal
 
     var displayName: String {
         switch self {
@@ -54,6 +55,16 @@ enum Kind: String, Codable, CaseIterable {
         case .dac: return "DAC"
         case .dff: return "D Flip-Flop"
         case .gate: return "Logic Gate"
+        case .mux: return "Multiplexer (MUX)"
+        case .demux: return "Demultiplexer (DEMUX)"
+        case .accumulator: return "Accumulator"
+        case .currentArrow: return "Current Arrow"
+        case .voltageMarker: return "Voltage Marker"
+        case .srLatch: return "SR Latch"
+        case .coupledInductors: return "Coupled Inductors"
+        case .comparator: return "Comparator"
+        case .port: return "RF Port"
+        case .crystal: return "Crystal"
         }
     }
 
@@ -65,6 +76,7 @@ enum Kind: String, Codable, CaseIterable {
         case .resistor: return "R"
         case .capacitor, .varactor: return "C"
         case .inductor, .inductorCT: return "L"
+        case .crystal: return "X"
         case .diode: return "D"
         case .vsource, .vac, .battery: return "V"
         case .isource: return "I"
@@ -75,10 +87,10 @@ enum Kind: String, Codable, CaseIterable {
         }
     }
 
-    var hasText: Bool { [.block, .amplifier, .text, .gm, .adc, .dac].contains(self) }
-    var isResizable: Bool { self == .block || self == .frame }
+    var hasText: Bool { [.block, .amplifier, .text, .gm, .adc, .dac, .accumulator, .port].contains(self) }
+    var isResizable: Bool { [.block, .frame, .currentArrow, .voltageMarker].contains(self) }
     /// Parts with no pins that never take part in wiring.
-    var isAnnotation: Bool { self == .text || self == .frame }
+    var isAnnotation: Bool { [.text, .frame, .currentArrow, .voltageMarker].contains(self) }
 }
 
 enum GateType: String, Codable, CaseIterable, Identifiable {
@@ -136,12 +148,27 @@ struct Element: Codable, Identifiable, Equatable {
     var labelAbove = false
     /// g_m block: differential inputs and outputs.
     var differential = false
-    /// Logic gate type and number of inputs (2 or 3).
+    /// Logic gate type and number of inputs (2 or 3); also the MUX / DEMUX way count (2, 4 or 8).
     var gate: GateType = .and
     var inputs = 2
     /// Flip-flop outputs.
     var showQ = true
     var showQbar = true
+    /// Current arrow: two legs at 90° (width = first leg, height = second) instead of straight.
+    var bent = false
+    /// Flip-flop: asynchronous set (top) / reset (bottom) pins. With `activeLow` these and the SR
+    /// latch inputs get inversion bubbles.
+    var hasSet = false
+    var hasReset = false
+    var activeLow = false
+    /// Coupled inductors: core lines between the coils; polarity dots 0 = none, 1 = same side, 2 = opposite.
+    var core = false
+    var dots = 1
+    /// Comparator: clock input at the bottom; hysteresis mark inside.
+    var clocked = false
+    var hysteresis = false
+    /// RF port: bottom terminal drawn as ground instead of a pin.
+    var grounded = false
 
     init(kind: Kind, pos: CGPoint = .zero) {
         self.kind = kind
@@ -151,7 +178,8 @@ struct Element: Codable, Identifiable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id, kind, pos, rot, flip, name, value, showName, showValue, labelOffset
         case text, width, height, plate, dashed, swapInputs, fontSize, mark, rounded, labelAbove
-        case differential, gate, inputs, showQ, showQbar
+        case differential, gate, inputs, showQ, showQbar, bent
+        case hasSet, hasReset, activeLow, core, dots, clocked, hysteresis, grounded
     }
 
     init(from decoder: Decoder) throws {
@@ -181,6 +209,15 @@ struct Element: Codable, Identifiable, Equatable {
         inputs = c.value(.inputs, 2)
         showQ = c.value(.showQ, true)
         showQbar = c.value(.showQbar, true)
+        bent = c.value(.bent, false)
+        hasSet = c.value(.hasSet, false)
+        hasReset = c.value(.hasReset, false)
+        activeLow = c.value(.activeLow, false)
+        core = c.value(.core, false)
+        dots = c.value(.dots, 1)
+        clocked = c.value(.clocked, false)
+        hysteresis = c.value(.hysteresis, false)
+        grounded = c.value(.grounded, false)
     }
 
     /// An element of `kind` with sensible defaults.
@@ -188,7 +225,8 @@ struct Element: Codable, Identifiable, Equatable {
         var e = Element(kind: kind)
         switch kind {
         case .ground, .dot, .opamp, .opampDiff, .summer, .mixer, .text, .block, .amplifier,
-             .gm, .oscillator, .adc, .dac, .dff, .gate:
+             .gm, .oscillator, .adc, .dac, .dff, .gate, .mux, .demux, .accumulator,
+             .srLatch, .coupledInductors, .comparator, .port:
             e.showName = false
         case .vdd:
             e.name = "V_{DD}"
@@ -201,6 +239,10 @@ struct Element: Codable, Identifiable, Equatable {
             e.name = "INOUT"
         case .terminal:
             e.name = "V_{in}"
+        case .currentArrow:
+            e.name = "I"
+        case .voltageMarker:
+            e.name = "V"
         default:
             break
         }
@@ -211,6 +253,17 @@ struct Element: Codable, Identifiable, Equatable {
         case .gm: e.text = "g_m"
         case .adc: e.text = "ADC"
         case .dac: e.text = "DAC"
+        case .accumulator: e.text = "ACC"
+        case .currentArrow:
+            e.width = 40
+            e.height = 40
+        case .voltageMarker:
+            e.height = 40
+        case .port:
+            e.text = "P_1"
+            e.value = "50 Ω"
+            e.showValue = true
+            e.grounded = true
         case .frame:
             e.width = 120
             e.height = 80

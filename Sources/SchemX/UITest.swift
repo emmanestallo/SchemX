@@ -63,6 +63,23 @@ enum UITest {
         doc.undo(); doc.undo()
         print("after 2× undo: NMOS at", doc.doc.elements.first { $0.kind == .nmos }!.pos)
         doc.redo(); doc.redo()
+        // Multi-delete: band-select several parts slowly (so the inspector updates while the band
+        // briefly holds a single part), lose keyboard focus, then one Delete must remove them all.
+        app.focusToken += 1                                // as after any earlier double-click
+        canvas.mouseDown(with: mouse(.leftMouseDown, P(60, 30)))
+        for k in 1...8 {
+            canvas.mouseDragged(with: mouse(.leftMouseDragged, P(60, 30) + (P(150, 200) - P(60, 30)) * (CGFloat(k) / 8)))
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        canvas.mouseUp(with: mouse(.leftMouseUp, P(150, 200)))
+        let picked = doc.selection.count
+        let before = doc.doc.elements.count + doc.doc.wires.count
+        window.makeFirstResponder(nil)
+        NSApp.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                         windowNumber: window.windowNumber, context: nil, characters: "\u{7f}",
+                                         charactersIgnoringModifiers: "\u{7f}", isARepeat: false, keyCode: 51)!)
+        print("multi-delete: selected \(picked), removed \(before - doc.doc.elements.count - doc.doc.wires.count)")
+        doc.undo()
 
         // Dashed box: drag one around the circuit; a click inside still picks the part, the outline picks the box.
         key("e", 14)

@@ -204,29 +204,8 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
         b.label = P(pw + (e.kind == .varactor ? 7 : 4), 0)
 
     case .inductor, .inductorCT:
-        let p = CGMutablePath()
-        p.move(to: P(0, -30))
-        p.addLine(to: P(0, -20))
-        switch s.inductorStyle {
-        case .humps4, .humps3:
-            let n = s.inductorStyle == .humps4 ? 4 : 3
-            let r = 20 / CGFloat(n)
-            for i in 0..<n {
-                p.addArcCurve(center: P(0, -20 + r * CGFloat(2 * i + 1)), radius: r, from: -90, to: 90, connect: true)
-            }
-            b.label = P(r + 7, 0)
-        case .loops:
-            // Prolate cycloid: a coil drawn as overlapping loops.
-            let turns: CGFloat = 4, bulge: CGFloat = 5.5
-            let c = 40 / (2 * .pi * turns)
-            let steps = 160
-            for k in 1...steps {
-                let t = 2 * .pi * turns * CGFloat(k) / CGFloat(steps)
-                p.addLine(to: P(bulge * (1 - cos(t)), -20 + c * t - 4.6 * sin(t)))
-            }
-            b.label = P(2 * bulge + 6, 0)
-        }
-        p.addLine(to: P(0, 30))
+        let (p, extent) = coilPath(s, x: 0, dir: 1)
+        b.label = P(extent + (s.inductorStyle == .loops ? 6 : 7), 0)
         b.stroke(p)
         b.pins = [P(0, -30), P(0, 30)]
         if e.kind == .inductorCT {
@@ -236,6 +215,57 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
                                                            width: s.dotRadius * 1.6, height: s.dotRadius * 1.6), transform: nil)))
             b.pins.append(P(-20, 0))
         }
+
+    case .coupledInductors:
+        // Two coils facing each other (primary left, secondary right), optional core lines
+        // between them and dot-convention marks on the outer sides.
+        let (l1, _) = coilPath(s, x: -20, dir: 1)
+        let (l2, _) = coilPath(s, x: 20, dir: -1)
+        b.stroke(l1)
+        b.stroke(l2)
+        if e.core {
+            for x: CGFloat in [-2.5, 2.5] { b.line(P(x, -22), P(x, 22)) }
+        }
+        let dr = s.dotRadius * 0.8
+        if e.dots > 0 {
+            b.circle(P(-28, -18), dr, fill: true)
+            b.circle(P(28, e.dots == 2 ? 18 : -18), dr, fill: true)
+        }
+        b.pins = [P(-20, -30), P(-20, 30), P(20, -30), P(20, 30)]
+        b.label = P(0, -30)
+
+    case .crystal:
+        b.line(P(0, -30), P(0, -11))
+        b.line(P(-10, -11), P(10, -11))
+        b.poly([P(-6, -7), P(6, -7), P(6, 7), P(-6, 7)], closed: true)
+        b.line(P(-10, 11), P(10, 11))
+        b.line(P(0, 11), P(0, 30))
+        b.pins = [P(0, -30), P(0, 30)]
+        b.label = P(15, 0)
+
+    case .port:
+        // RF port: circle with the port name inside; bottom side grounded or a second pin.
+        b.line(P(0, -30), P(0, -12))
+        b.circle(.zero, 12)
+        if !e.text.isEmpty { b.text(e.text, at: .zero, size: textSize * 0.8) }
+        b.pins = [P(0, -30)]
+        if e.grounded {
+            b.line(P(0, 12), P(0, 22))
+            b.line(P(-10, 22), P(10, 22))
+            b.line(P(-6, 26), P(6, 26))
+            b.line(P(-2.5, 30), P(2.5, 30))
+        } else {
+            b.line(P(0, 12), P(0, 30))
+            b.pins.append(P(0, 30))
+        }
+        b.label = P(17, 0)
+
+    case .voltageMarker:
+        // Annotation only: "+" at the top, "−" at the bottom, label centered between them.
+        let h = max(2 * grid, e.height)
+        b.signs.append((e.swapInputs ? .minus : .plus, P(0, -h / 2), 7))
+        b.signs.append((e.swapInputs ? .plus : .minus, P(0, h / 2), 7))
+        b.label = .zero
 
     case .diode:
         b.line(P(0, -30), P(0, -6))
@@ -365,6 +395,27 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
         b.pins = [P(-30, -10), P(-30, 10), P(30, -10), P(30, 10)]
         b.label = P(0, -28)
 
+    case .comparator:
+        b.poly([P(-20, -25), P(-20, 25), P(25, 0)], closed: true)
+        b.line(P(-30, -10), P(-20, -10))
+        b.line(P(-30, 10), P(-20, 10))
+        b.line(P(25, 0), P(30, 0))
+        b.signs.append((e.swapInputs ? .minus : .plus, P(-14, -10), 6))
+        b.signs.append((e.swapInputs ? .plus : .minus, P(-14, 10), 6))
+        b.pins = [P(-30, -10), P(-30, 10), P(30, 0)]
+        if e.hysteresis {
+            // Hysteresis loop: two offset steps forming a rectangle with tails.
+            b.poly([P(-4, 4), P(4, 4), P(4, -4)], w: 0.8)
+            b.poly([P(0, 4), P(0, -4), P(8, -4)], w: 0.8)
+        }
+        if e.clocked {
+            let edge: (CGFloat) -> CGFloat = { 25 - 25 * ($0 + 20) / 45 }   // bottom edge y at x
+            b.line(P(0, edge(0)), P(0, 30))
+            b.poly([P(-4, edge(-4)), P(0, edge(0) - 6), P(4, edge(4))])     // clock marker
+            b.pins.append(P(0, 30))
+        }
+        b.label = P(0, -28)
+
     case .amplifier:
         b.poly([P(-20, -20), P(-20, 20), P(20, 0)], closed: true)
         b.line(P(-30, 0), P(-20, 0))
@@ -440,12 +491,29 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
         b.pins = [P(-30, 0), P(30, 0), P(0, 20)]
         b.label = P(0, -24)
 
-    case .dff:
-        b.poly([P(-20, -30), P(20, -30), P(20, 30), P(-20, 30)], closed: true)
-        for y: CGFloat in [-20, 20] { b.line(P(-30, y), P(-20, y)) }
-        b.poly([P(-20, 14), P(-13, 20), P(-20, 26)])      // clock input marker
+    case .dff, .srLatch:
+        // Set / reset make the box taller so their labels clear D, Q and Q̄.
+        let top: CGFloat = e.kind == .dff && e.hasSet ? -36 : -30
+        let bottom: CGFloat = e.kind == .dff && e.hasReset ? 36 : 30
+        b.poly([P(-20, top), P(20, top), P(20, bottom), P(-20, bottom)], closed: true)
         let ts = textSize * 0.85
-        b.text("D", at: P(-13, -20), size: ts)
+        if e.kind == .dff {
+            for y: CGFloat in [-20, 20] { b.line(P(-30, y), P(-20, y)) }
+            b.poly([P(-20, 14), P(-13, 20), P(-20, 26)])      // clock input marker
+            b.text("D", at: P(-13, -20), size: ts)
+        } else {
+            // S and R inputs; bubbles mark an active-low (NAND) latch.
+            for y: CGFloat in [-20, 20] {
+                if e.activeLow {
+                    b.circle(P(-23, y), 3)
+                    b.line(P(-30, y), P(-26, y))
+                } else {
+                    b.line(P(-30, y), P(-20, y))
+                }
+            }
+            b.text("S", at: P(-13, -20), size: ts)
+            b.text("R", at: P(-13, 20), size: ts)
+        }
         b.pins = [P(-30, -20), P(-30, 20)]
         if e.showQ {
             b.line(P(20, -20), P(30, -20))
@@ -457,10 +525,68 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
             b.text("\\bar{Q}", at: P(13, 20), size: ts)
             b.pins.append(P(30, 20))
         }
-        b.label = P(0, -34)
+        // Asynchronous set (top) and reset (bottom) of the flip-flop.
+        if e.kind == .dff {
+            for (on, k, name) in [(e.hasSet, CGFloat(-1), "S"), (e.hasReset, CGFloat(1), "R")] where on {
+                if e.activeLow {
+                    b.circle(P(0, 39 * k), 3)
+                    b.line(P(0, 42 * k), P(0, 50 * k))
+                } else {
+                    b.line(P(0, 36 * k), P(0, 50 * k))
+                }
+                b.text(name, at: P(0, 29 * k), size: ts * 0.85)
+                b.pins.append(P(0, 50 * k))
+            }
+        }
+        b.label = e.kind == .dff && e.hasSet ? P(6, -46) : P(0, -34)
 
     case .gate:
         buildGate(e, &b)
+
+    case .mux, .demux:
+        // Trapezoid, wide side facing the N data pins (MUX inputs on the left, DEMUX outputs on
+        // the right), single pin on the narrow side, select entering the slanted bottom edge.
+        let n = e.inputs >= 8 ? 8 : (e.inputs >= 4 ? 4 : 2)
+        let k: CGFloat = e.kind == .mux ? 1 : -1           // +1: wide side on the left
+        let wide = CGFloat(n) * 10 + 10, narrow = wide - 15
+        b.poly([P(-15, -wide), P(15, -narrow), P(15, narrow), P(-15, wide)].map { P($0.x * k, $0.y) }, closed: true)
+        let ys = (0..<n).map { CGFloat(2 * $0 - (n - 1)) * 10 }
+        let ts = textSize * 0.7
+        for (i, y) in ys.enumerated() {
+            b.line(P(-30 * k, y), P(-15 * k, y))
+            b.text("\(i)", at: P(-10 * k, y), size: ts)
+        }
+        b.line(P(15 * k, 0), P(30 * k, 0))
+        b.line(P(0, wide - 7.5), P(0, wide))              // select
+        b.pins = ys.map { P(-30 * k, $0) } + [P(30 * k, 0), P(0, wide)]
+        b.label = P(0, -wide - 4)
+
+    case .accumulator:
+        // ALU-style notched trapezoid: two operand inputs on the wide (left) side split by the
+        // notch, sum output on the narrow side, clock entering the slanted bottom edge.
+        b.poly([P(-20, -30), P(20, -15), P(20, 15), P(-20, 30),
+                P(-20, 8), P(-12, 0), P(-20, -8)], closed: true)
+        for y: CGFloat in [-20, 20] { b.line(P(-30, y), P(-20, y)) }
+        b.line(P(20, 0), P(30, 0))
+        let edge: (CGFloat) -> CGFloat = { 22.5 - 0.375 * $0 }   // bottom edge y at x
+        b.line(P(0, edge(0)), P(0, 30))
+        b.poly([P(-5, edge(-5)), P(0, edge(0) - 7), P(5, edge(5))])   // clock input marker
+        if !e.text.isEmpty { b.text(e.text, at: P(4, -2), size: textSize * 0.75) }
+        b.pins = [P(-30, -20), P(-30, 20), P(30, 0), P(0, 30)]
+        b.label = P(0, -34)
+
+    case .currentArrow:
+        // Annotation only (no pins): a straight arrow along +x, or an L that runs along +x then
+        // turns down. Rotate / mirror to point it any way; the head matches wire arrowheads.
+        let w = max(grid, e.width), h = max(grid, e.height)
+        let pts = e.bent ? [P(-w / 2, -h / 2), P(w / 2, -h / 2), P(w / 2, h / 2)] : [P(-w / 2, 0), P(w / 2, 0)]
+        let tip = pts[pts.count - 1], dir = e.bent ? P(0, 1) : P(1, 0)
+        let (len, half) = arrowSize(s)
+        var line = pts
+        line[line.count - 1] = tip - dir * (len * 0.6)     // keep the line's end cap inside the head
+        b.poly(line)
+        b.arrow(tip: tip, dir: dir, len: len, half: half, scaled: false)
+        b.label = e.bent ? P(0, -h / 2 - 5) : P(0, -5)
 
     case .frame:
         // Grouping outline drawn around other parts: no pins, never filled.
@@ -473,6 +599,41 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
         b.label = P(-w / 2, -h / 2)
     }
     return b
+}
+
+/// A coil from (x, -30) to (x, 30) whose turns bulge toward `dir` (+1 right, -1 left), drawn in the
+/// document's inductor style. Returns the path and how far the turns reach from x.
+func coilPath(_ s: DocSettings, x: CGFloat, dir: CGFloat) -> (CGMutablePath, CGFloat) {
+    let p = CGMutablePath()
+    p.move(to: P(x, -30))
+    p.addLine(to: P(x, -20))
+    var extent: CGFloat
+    switch s.inductorStyle {
+    case .humps4, .humps3:
+        let n = s.inductorStyle == .humps4 ? 4 : 3
+        let r = 20 / CGFloat(n)
+        for i in 0..<n {
+            let c = P(x, -20 + r * CGFloat(2 * i + 1))
+            if dir > 0 {
+                p.addArcCurve(center: c, radius: r, from: -90, to: 90, connect: true)
+            } else {
+                p.addArcCurve(center: c, radius: r, from: 270, to: 90, connect: true)
+            }
+        }
+        extent = r
+    case .loops:
+        // Prolate cycloid: a coil drawn as overlapping loops.
+        let turns: CGFloat = 4, bulge: CGFloat = 5.5
+        let c = 40 / (2 * .pi * turns)
+        let steps = 160
+        for k in 1...steps {
+            let t = 2 * .pi * turns * CGFloat(k) / CGFloat(steps)
+            p.addLine(to: P(x + dir * bulge * (1 - cos(t)), -20 + c * t - 4.6 * sin(t)))
+        }
+        extent = 2 * bulge
+    }
+    p.addLine(to: P(x, 30))
+    return (p, extent)
 }
 
 /// ANSI logic gate: inputs on the left (10 apart), output at (30, 0).

@@ -388,6 +388,9 @@ final class CanvasView: NSView, ZoomableCanvas {
         guard m.selection.count == 1, let id = m.selection.first, let i = m.doc.elementIndex(id) else { return nil }
         let e = m.doc.elements[i]
         guard e.kind.isResizable else { return nil }
+        // A straight current arrow is resized from its head.
+        if e.kind == .currentArrow && !e.bent { return (id, P(e.width / 2, 0).applying(e.transform)) }
+        if e.kind == .voltageMarker { return (id, P(0, e.height / 2).applying(e.transform)) }
         return (id, P(e.width / 2, e.height / 2).applying(e.transform))
     }
 
@@ -420,6 +423,7 @@ final class CanvasView: NSView, ZoomableCanvas {
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
+        app.focusHandled = app.focusToken      // a new click cancels any unused focus request
         guard let m = model else { return }
         let v = convert(event.locationInWindow, from: nil)
         let w = toWorld(v)
@@ -574,8 +578,17 @@ final class CanvasView: NSView, ZoomableCanvas {
                 return
             }
             let local = w.applying(e.transform.inverted())
+            if e.kind == .voltageMarker {
+                next.elements[i].height = max(2 * grid, (abs(local.y) * 2 / (2 * grid)).rounded() * 2 * grid)
+                guard next != m.doc else { return }
+                beginChange(original, m)
+                m.setDoc(next)
+                return
+            }
             next.elements[i].width = max(2 * grid, (abs(local.x) * 2 / (2 * grid)).rounded() * 2 * grid)
-            next.elements[i].height = max(2 * grid, (abs(local.y) * 2 / (2 * grid)).rounded() * 2 * grid)
+            if !(e.kind == .currentArrow && !e.bent) {
+                next.elements[i].height = max(2 * grid, (abs(local.y) * 2 / (2 * grid)).rounded() * 2 * grid)
+            }
             guard next != m.doc else { return }
             beginChange(original, m)
             m.setDoc(next)

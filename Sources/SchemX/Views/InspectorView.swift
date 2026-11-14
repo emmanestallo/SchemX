@@ -347,7 +347,7 @@ struct ElementInspector: View {
                         if k.hasText {
                             InputBox(placeholder: "e.g. M_1", text: bind(\.name, "name"))
                         } else {
-                            InputBox(placeholder: k == .frame ? "e.g. On-chip" : "e.g. M_1", text: bind(\.name, "name"), focus: $mainFocus)
+                            InputBox(placeholder: k == .frame ? "e.g. On-chip" : (k == .currentArrow ? "e.g. I_D" : "e.g. M_1"), text: bind(\.name, "name"), focus: $mainFocus)
                         }
                     }
                     FieldRow(label: "Value") {
@@ -385,9 +385,13 @@ struct ElementInspector: View {
                 }
             }
         }
-        .onChange(of: app.focusToken) { _, _ in mainFocus = true }
+        .onChange(of: app.focusToken) { _, new in
+            app.focusHandled = new
+            mainFocus = true
+        }
         .onAppear {
-            if app.focusToken > 0 && doc.selection.count == 1 {
+            if app.focusToken > app.focusHandled && doc.selection.count == 1 {
+                app.focusHandled = app.focusToken
                 DispatchQueue.main.async { mainFocus = true }
             }
         }
@@ -401,7 +405,10 @@ struct ElementInspector: View {
         case .capacitor, .varactor: return "e.g. 1 pF"
         case .inductor, .inductorCT: return "e.g. 2 nH"
         case .vsource, .vac, .battery: return "e.g. 1.2 V"
-        case .isource: return "e.g. 100 μA"
+        case .isource, .currentArrow: return "e.g. 100 μA"
+        case .crystal: return "e.g. 25 MHz"
+        case .coupledInductors: return "e.g. k = 0.8"
+        case .port: return "e.g. 50 Ω"
         default: return "Optional"
         }
     }
@@ -467,13 +474,97 @@ struct ElementInspector: View {
                     }
                 }
             }
-        case .dff:
+        case .dff, .srLatch:
+            if element.kind == .dff {
+                InspectorGroup(title: "Set / Reset") {
+                    HStack(spacing: 16) {
+                        CheckRow(title: "Reset (bottom)", isOn: bind(\.hasReset, "hasReset"))
+                        CheckRow(title: "Set (top)", isOn: bind(\.hasSet, "hasSet"))
+                    }
+                    CheckRow(title: "Active-low (bubbles)", isOn: bind(\.activeLow, "activeLow"))
+                }
+            } else {
+                InspectorGroup(title: "Inputs") {
+                    CheckRow(title: "Active-low S / R (bubbles)", isOn: bind(\.activeLow, "activeLow"))
+                }
+            }
             InspectorGroup(title: "Outputs") {
                 HStack(spacing: 16) {
                     CheckRow(title: "Show Q", isOn: bind(\.showQ, "showQ"))
                     CheckRow(title: "Show Q̄", isOn: bind(\.showQbar, "showQbar"))
                 }
                 Text("A hidden output loses its lead and pin; wires attached to it stay where they are.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.dimFG)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        case .voltageMarker:
+            InspectorGroup(title: "Marker") {
+                FieldRow(label: "Span") {
+                    NumberBox(value: bind(\.height, "height"), step: 2 * grid, range: 20...2000)
+                }
+                CheckRow(title: "Swap + / −", isOn: bind(\.swapInputs, "swap"))
+                Text("Place it beside a part or between two nodes; it never connects to wires. Rotate (Space) for a horizontal marker, drag its handle to change the span, drag the label to move it.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.dimFG)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        case .coupledInductors:
+            InspectorGroup(title: "Coupling") {
+                FieldRow(label: "Dots") {
+                    Segmented(options: [(0, "None"), (1, "Same side"), (2, "Opposite")], selection: bind(\.dots, "dots"))
+                }
+                CheckRow(title: "Core lines (transformer)", isOn: bind(\.core, "core"))
+                Text("Primary on the left, secondary on the right. Put the coupling (e.g. k = 0.8) in the name or value. Coils follow the drawing's inductor style.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.dimFG)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        case .comparator:
+            InspectorGroup(title: "Comparator") {
+                CheckRow(title: "Swap + / − signs", isOn: bind(\.swapInputs, "swap"))
+                CheckRow(title: "Clock input (bottom)", isOn: bind(\.clocked, "clocked"))
+                CheckRow(title: "Hysteresis mark", isOn: bind(\.hysteresis, "hysteresis"))
+            }
+        case .port:
+            InspectorGroup(title: "Port") {
+                CheckRow(title: "Grounded", isOn: bind(\.grounded, "grounded"))
+                Text("Put the port number in the text and the impedance in the value (shown by default). Turn off Grounded for a two-terminal port.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.dimFG)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        case .currentArrow:
+            InspectorGroup(title: "Arrow") {
+                Segmented(options: [(false, "Straight"), (true, "90° bend")], selection: bind(\.bent, "bent"))
+                HStack(spacing: 8) {
+                    Text(element.bent ? "Leg 1" : "Length").font(UI.uiFont).foregroundStyle(theme.dimFG)
+                    NumberBox(value: bind(\.width, "width"), step: 2 * grid, range: 20...2000)
+                    if element.bent {
+                        Text("Leg 2").font(UI.uiFont).foregroundStyle(theme.dimFG)
+                        NumberBox(value: bind(\.height, "height"), step: 2 * grid, range: 20...2000)
+                    }
+                }
+                Text("Marks current direction; it never connects to wires. Rotate (Space) and mirror (X / Y) to point it any way, or drag its handle to resize.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.dimFG)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        case .mux, .demux:
+            InspectorGroup(title: element.kind == .mux ? "Inputs" : "Outputs") {
+                Segmented(options: [(2, "2"), (4, "4"), (8, "8")],
+                          selection: Binding(get: { element.inputs >= 8 ? 8 : (element.inputs >= 4 ? 4 : 2) },
+                                             set: { v in doc.updateElement(element.id, key: "inputs") { $0.inputs = v } }))
+                Text(element.kind == .mux
+                     ? "Data inputs on the left, output on the right, select at the bottom. Changing the count moves the pins, so reconnect its wires afterwards."
+                     : "Input on the left, data outputs on the right, select at the bottom. Changing the count moves the pins, so reconnect its wires afterwards.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.dimFG)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        case .accumulator:
+            InspectorGroup(title: "Pins") {
+                Text("Two inputs on the left (operand and feedback), output on the right, clock at the bottom. Edit the text to relabel it (e.g. Σ or NCO).")
                     .font(.system(size: 11))
                     .foregroundStyle(theme.dimFG)
                     .fixedSize(horizontal: false, vertical: true)

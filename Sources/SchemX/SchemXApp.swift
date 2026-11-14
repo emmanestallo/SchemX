@@ -171,6 +171,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.setActivationPolicy(.regular)
     }
 
+    /// Delete / Forward Delete always reach the drawing unless a text field is being edited: if
+    /// focus ended up on some other control (or nowhere), the canvas takes it back and deletes.
+    private func installDeleteKeyRouting() {
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            nonisolated(unsafe) let e = event
+            let consumed = MainActor.assumeIsolated { AppDelegate.routeDelete(e) }
+            return consumed ? nil : event
+        }
+    }
+
+    private static func routeDelete(_ event: NSEvent) -> Bool {
+        guard event.keyCode == 51 || event.keyCode == 117,
+              event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+              let win = event.window, !(win.firstResponder is NSText) else { return false }
+        let app = AppModel.shared
+        let target: NSView? = app.active?.doc.isWave == true ? app.waveCanvas : app.canvas
+        guard let target, target.window === win, win.firstResponder !== target else { return false }
+        win.makeFirstResponder(target)
+        target.keyDown(with: event)
+        return true
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         var urls: [URL] = []
         var snapshot: String?
@@ -192,6 +214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if !urls.isEmpty { app.open(urls) }
         showMainWindow()
         NSApp.activate()
+        installDeleteKeyRouting()
 
         if let i = CommandLine.arguments.firstIndex(of: "--uitest"), i + 1 < CommandLine.arguments.count {
             let out = CommandLine.arguments[i + 1]
