@@ -12,7 +12,7 @@ enum Kind: String, Codable, CaseIterable {
     case pinIn, pinOut, pinInOut
     case opamp, opampDiff, amplifier, block, summer, mixer
     case text, frame
-    case gm, oscillator, adc, dac, dff, gate, mux, demux, accumulator
+    case gm, oscillator, pulser, adc, dac, dff, gate, mux, demux, accumulator
     case currentArrow, voltageMarker, srLatch, coupledInductors, comparator, port, crystal
 
     var displayName: String {
@@ -51,6 +51,7 @@ enum Kind: String, Codable, CaseIterable {
         case .frame: return "Dashed Box"
         case .gm: return "Transconductor (g_m)"
         case .oscillator: return "Oscillator"
+        case .pulser: return "Pulser"
         case .adc: return "ADC"
         case .dac: return "DAC"
         case .dff: return "D Flip-Flop"
@@ -225,7 +226,7 @@ struct Element: Codable, Identifiable, Equatable {
         var e = Element(kind: kind)
         switch kind {
         case .ground, .dot, .opamp, .opampDiff, .summer, .mixer, .text, .block, .amplifier,
-             .gm, .oscillator, .adc, .dac, .dff, .gate, .mux, .demux, .accumulator,
+             .gm, .oscillator, .pulser, .adc, .dac, .dff, .gate, .mux, .demux, .accumulator,
              .srLatch, .coupledInductors, .comparator, .port:
             e.showName = false
         case .vdd:

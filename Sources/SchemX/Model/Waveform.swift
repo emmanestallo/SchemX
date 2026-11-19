@@ -722,22 +722,27 @@ enum WaveRender {
             let nrm = P(-d.y, d.x)
             let (len, _) = arrowSize(s)
             let w = s.lineWidth * 0.6
+            // Arrows sit outside the two bars and point inwards; the label goes between the bars.
+            let stub = len * 0.75 + 6
             let p = CGMutablePath()
-            p.move(to: a + d * (len * 0.6))
-            p.addLine(to: b - d * (len * 0.6))
+            p.move(to: a - d * stub)
+            p.addLine(to: a - d * (len * 0.45))
+            p.move(to: b + d * stub)
+            p.addLine(to: b + d * (len * 0.45))
+            if n.text.isEmpty {
+                p.move(to: a)
+                p.addLine(to: b)
+            }
             let ticks = CGMutablePath()
             for e in [a, b] {
                 ticks.move(to: e + nrm * 5)
                 ticks.addLine(to: e - nrm * 5)
             }
             var items: [DrawItem] = [.stroke(p, width: w, dashed: n.dashed), .stroke(ticks, width: w, dashed: false),
-                                     arrowHead(tip: a, dir: d * -1, s, scale: 0.75), arrowHead(tip: b, dir: d, s, scale: 0.75)]
+                                     arrowHead(tip: a, dir: d, s, scale: 0.75), arrowHead(tip: b, dir: d * -1, s, scale: 0.75)]
             if !n.text.isEmpty {
                 let m = P((a.x + b.x) / 2, (a.y + b.y) / 2)
-                let horizontal = abs(d.x) >= abs(d.y)
-                items.append(.text(horizontal
-                    ? TextItem(lines: lines, anchor: m - P(0, 3), h: .center, v: .bottom, size: size)
-                    : TextItem(lines: lines, anchor: m + P(5, 0), h: .left, v: .middle, size: size)))
+                items.append(.text(TextItem(lines: lines, anchor: m, h: .center, v: .middle, size: size)))
             }
             return items
         }

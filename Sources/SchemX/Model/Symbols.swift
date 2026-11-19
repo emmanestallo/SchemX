@@ -482,6 +482,13 @@ func buildSymbol(_ e: Element, _ s: DocSettings) -> SymbolBuilder {
         b.pins = [P(-20, 0), P(20, 0), P(0, -20), P(0, 20)]
         b.label = P(17, -17)
 
+    case .pulser:
+        // Pulse generator: a square box with a single rectangular pulse inside.
+        b.poly([P(-20, -20), P(20, -20), P(20, 20), P(-20, 20)], closed: true)
+        b.poly([P(-13, 8), P(-6, 8), P(-6, -8), P(6, -8), P(6, 8), P(13, 8)])
+        b.pins = [P(-20, 0), P(20, 0), P(0, -20), P(0, 20)]
+        b.label = P(0, -25)
+
     case .adc, .dac:
         // Converters: the pointed side is the analog side (ADC input, DAC output); each is the
         // other's mirror image. Input on the left, output on the right, clock at the bottom.

@@ -161,7 +161,7 @@ enum Examples {
         let L = WaveLayout(d, Schematic.waveform(d).settings)
         let upRow = L.rows[2]
         d.notes = [
-            WaveNote(kind: .dimension, a: P(4, upRow.top - 5), b: P(6, upRow.top - 5), text: "\\Delta\\phi"),
+            WaveNote(kind: .dimension, a: P(4, upRow.top - 7), b: P(6, upRow.top - 7), text: "\\Delta\\phi"),
             WaveNote(kind: .arrow, a: P(10.5, L.rows[5].top - 2), b: P(8.6, L.rows[5].top + 12), text: "settling"),
         ]
         return Schematic.waveform(d)

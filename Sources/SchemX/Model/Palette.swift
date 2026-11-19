@@ -98,6 +98,7 @@ enum Palette {
             PaletteItem(id: "mixer", title: "Mixer", kind: .mixer, key: nil),
             PaletteItem(id: "gm", title: "Transconductor (g_m)", kind: .gm, key: nil),
             PaletteItem(id: "oscillator", title: "Oscillator", kind: .oscillator, key: nil),
+            PaletteItem(id: "pulser", title: "Pulser", kind: .pulser, key: nil),
             PaletteItem(id: "adc", title: "ADC", kind: .adc, key: nil),
             PaletteItem(id: "dac", title: "DAC", kind: .dac, key: nil),
             PaletteItem(id: "text", title: "Text", kind: .text, key: "t"),
