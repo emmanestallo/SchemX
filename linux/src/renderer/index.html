@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'">
+  <title>SchemX</title>
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <div id="app">
+    <div id="main">
+      <nav id="activity"></nav>
+      <aside id="sidebar"></aside>
+      <div id="divider-left" class="divider"></div>
+      <section id="editor">
+        <div id="tabs"></div>
+        <div id="canvas-host"></div>
+      </section>
+      <div id="divider-right" class="divider"></div>
+      <aside id="inspector">
+        <div class="pane-title">PROPERTIES</div>
+        <div id="inspector-body"></div>
+      </aside>
+    </div>
+    <footer id="status"></footer>
+  </div>
+  <div id="overlay" hidden></div>
+</body>
+</html>

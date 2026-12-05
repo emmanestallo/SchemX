@@ -1,0 +1,57 @@
+{
+  "name": "schemx",
+  "productName": "SchemX",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Editor for publication-quality circuit schematics, block diagrams and timing diagrams",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "test": "node test/selftest.mjs && node test/roundtrip.mjs && node test/imagemeta.mjs && node test/wavetest.mjs",
+    "build": "electron-builder --linux dir --publish never",
+    "package": "electron-builder --linux deb tar.gz --publish never"
+  },
+  "dependencies": {
+    "opentype.js": "2.0.0"
+  },
+  "devDependencies": {
+    "electron": "44.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.emmanestallo.schemx",
+    "productName": "SchemX",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "src/**",
+      "build/icon.png"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "schemx",
+        "name": "SchemX drawing",
+        "description": "SchemX schematic or timing diagram",
+        "mimeType": "application/x-schemx",
+        "role": "Editor"
+      }
+    ],
+    "linux": {
+      "executableName": "schemx",
+      "icon": "build/icon.png",
+      "category": "Graphics",
+      "synopsis": "Publication-quality circuit schematics, block diagrams and timing diagrams",
+      "mimeTypes": [
+        "application/x-schemx"
+      ],
+      "target": [
+        "dir"
+      ]
+    }
+  }
+}

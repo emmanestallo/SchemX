@@ -39,6 +39,7 @@
 - **Export** — PNG / JPG (up to 8×), SVG (editable text or outlines) and PDF (vector, ideal for LaTeX),
   always black on white. ⌘C pastes straight into PowerPoint, Keynote or Word as a vector picture.
 - **VS Code Dark Modern theme** (plus Dark+ and Light Modern) for the editor itself.
+- **Linux port** — an Electron build of the editor lives in [`linux/`](linux); see its README for building and the differences from the macOS app.
 
 ## Examples
 
@@ -59,6 +60,7 @@ The same drawings are in [`examples/`](examples) as `.schemx` files.
 
 - macOS 15 or later (Apple silicon or Intel)
 - Swift 6 toolchain — the Xcode **Command Line Tools** are enough (`xcode-select --install`); Xcode itself is not needed
+- Linux: Node.js 20 or later and fontconfig (see [`linux/README.md`](linux/README.md))
 
 ## Build & install
 
@@ -175,6 +177,7 @@ Sources/SchemX/
   Views/   canvas (AppKit), sidebar, properties panel, export dialog (SwiftUI)
 Scripts/   app icon generator
 examples/  sample drawings
+linux/     Electron port for Linux (same file format and look)
 ```
 
 ## Development checks
